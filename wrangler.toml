@@ -17,7 +17,7 @@ binding = "ASSETS"
 html_handling = "none"
 
 [triggers]
-crons = ["0 3 * * *"]
+crons = ["0 3 * * *", "0 15 * * *"] # 03:00 Paystack sweep + Supabase keep-awake; 15:00 keep-awake only
 
 [observability]
 enabled = true

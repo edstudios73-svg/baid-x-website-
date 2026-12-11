@@ -124,7 +124,7 @@ test("wrangler.toml: Node compatibility, exact .html paths, the same daily sweep
   assert.match(w, /html_handling = "none"/);
   assert.match(w, /directory = "\.\/dist"/);
   const cron = JSON.parse(read("vercel.json")).crons.find((c) => c.path === "/api/paystack-sweep").schedule;
-  assert.ok(w.includes(`crons = ["${cron}"]`));
+  assert.ok(w.includes(`crons = ["${cron}", "0 15 * * *"]`));
   assert.doesNotMatch(w, /sk_(live|test)_|eyJhbGci|SERVICE_ROLE_KEY\s*=/);
   const worker = read("cloudflare/worker.js");
   assert.match(worker, /Bearer \$\{env\.CRON_SECRET/);
@@ -137,4 +137,15 @@ test("database calls to the API move to www.baid-x.com without hand-editing func
   assert.match(sql, /https:\/\/baid-x-website\.vercel\.app\/api\//);
   assert.match(sql, /https:\/\/www\.baid-x\.com\/api\//);
   assert.doesNotMatch(sql, /\bdrop\s+(table|function)/i);
+});
+
+test("keep-awake: twice a day the Worker reads Supabase's REST API and auth health with the service key", async () => {
+  const { keepAwake } = await import("../cloudflare/worker.js");
+  const seen = [];
+  const ok = await keepAwake({ SUPABASE_SERVICE_ROLE_KEY: "k" }, async (u, o) => { seen.push([u, o.headers.apikey]); return { ok: true, status: 200 }; });
+  assert.equal(ok, true);
+  assert.deepEqual(seen.map((x) => x[0]), ["https://igfmmprlrybxsdzehwid.supabase.co/rest/v1/platform_settings?select=key&limit=1", "https://igfmmprlrybxsdzehwid.supabase.co/auth/v1/health"]);
+  assert.ok(seen.every((x) => x[1] === "k"));
+  assert.equal(await keepAwake({}, async () => { throw new Error("no call expected"); }), false);
+  assert.equal(await keepAwake({ SUPABASE_SERVICE_ROLE_KEY: "k" }, async () => { throw new Error("down"); }), false);
 });

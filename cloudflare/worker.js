@@ -36,6 +36,17 @@ async function staticFallback(request, env, url) {
 
 const REDIRECTS = { "/contact": "/contact.html", "/contact/": "/contact.html" };
 
+export async function keepAwake(env, fetchImpl = fetch) {
+  const url = env.SUPABASE_URL || "https://igfmmprlrybxsdzehwid.supabase.co", key = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!key) { console.error("keep-awake: no service key"); return false; }
+  const h = { apikey: key, authorization: `Bearer ${key}` };
+  try {
+    const [db, auth] = await Promise.all([fetchImpl(`${url}/rest/v1/platform_settings?select=key&limit=1`, { headers: h }), fetchImpl(`${url}/auth/v1/health`, { headers: { apikey: key } })]);
+    if (!db.ok || !auth.ok) console.error("keep-awake: supabase answered", db.status, auth.status);
+    return db.ok && auth.ok;
+  } catch (e) { console.error("keep-awake failed", e && e.message); return false; }
+}
+
 export default {
   async fetch(request, env) {
     loadEnv(env);
@@ -56,6 +67,10 @@ export default {
   // Same call Vercel's cron made: GET /api/paystack-sweep with the CRON_SECRET bearer token.
   async scheduled(event, env, ctx) {
     loadEnv(env);
+    // Keep the free Supabase project awake: it pauses after a week with no API requests. Twice a day a tiny read
+    // goes through the REST API and the sign-in service, which counts as real activity (database-only cron does not).
+    ctx.waitUntil(keepAwake(env));
+    if (event && event.cron && event.cron !== "0 3 * * *") return; // the Paystack sweep stays once a day
     const found = match("/api/paystack-sweep");
     const req = new Request("https://www.baid-x.com/api/paystack-sweep", { headers: { authorization: `Bearer ${env.CRON_SECRET || ""}` } });
     ctx.waitUntil(runNode(found.route.handler, req, {}).then((r) => { if (!r.ok) console.error("paystack sweep failed", r.status); }));
