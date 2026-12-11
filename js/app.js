@@ -288,7 +288,7 @@
       "individual-employer": [["Your profile", [I.edit, I.verify]], ["Hiring", [["Post a job", "Hire a professional for your home.", "post-job"], I.jobs]], ["Money", [over("wallet", null, "Add money and pay for work."), I.billing]], ["Marketplace", [I.materials, I.equipment, I.orders]], ["Teams", [I.orgs]]],
     };
     $("#accMenu").innerHTML = groups[me.role].map(([h, items]) => `<p class="acc-label">${esc(h)}</p><div class="acc-group">${items.map(([t, d, to]) => row(t, d, to)).join("")}</div>`).join("");
-    $("#accAccount").innerHTML = [row("Add email", "Verify the email address for this account.", null, "add-email"), row("Change phone", "Update the mobile number linked to this account.", null, "change-phone"), row("Switch account", "Use another account on this device.", null, "switch-account"), row("Change password", "Set a new password for sign-in.", null, "change-password")].join("");
+    $("#accAccount").innerHTML = [row("Add email", "Verify the email address for this account.", null, "add-email"), row("Change phone", "Update the mobile number linked to this account.", null, "change-phone"), row("Switch account", "Use another account on this device.", null, "switch-account"), row("Change password", "Set a new password for sign-in.", null, "change-password"), row("Delete account", "Permanently remove your account and everything in it.", null, "delete-account")].join("");
     $("#accInfo").innerHTML = [row("User guide", "How to use BAID X, step by step, for every role.", null, "open-docs"), row("Help center", "Guides and support articles.", "info/help"), row("Terms of service", "Read our service terms.", null, "open-terms"), row("Privacy policy", "Read how we handle your information.", null, "open-privacy"), row("Contact us", "info@baidencreatives.org · +233 20 607 1106", null, "open-contact"), row("About BAID X", "An organization under Baiden Creatives.", null, "open-about")].join("");
   }
 
@@ -382,6 +382,7 @@
   renderChips(); renderNav(); // a website opens straight on the page: no splash
   // visitors (no saved session) see the landing at once instead of waiting on the account check
   try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) route(); } catch { /* storage blocked: the boot below routes */ }
+  try { if (sessionStorage.getItem("bx-deleted")) { sessionStorage.removeItem("bx-deleted"); setTimeout(() => toast("Your account has been deleted."), 600); } } catch { /* storage blocked */ }
   (async () => {
     state.me = await loadMe();
     if (state.me && !(await window.BX.sessionAlive())) { toast("Your sign-in expired. Please sign in again."); setTimeout(() => location.replace("auth.html"), 1200); return; }

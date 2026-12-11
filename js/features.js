@@ -363,6 +363,7 @@
     "add-email": (c) => openSheet("Sign-in email", `${emailStatus(c)}<form data-fx-form="add-email">${fld("Email address", inp("email", { type: "email", req: true, ph: "you@example.com" }), "We send a link to confirm it.")}<button class="btn-light" type="submit" style="width:100%">Send confirmation link</button></form>`),
     "change-phone": (c) => openSheet("Change phone", `<form data-fx-form="change-phone">${fld("New mobile number", inp("phone", { type: "tel", ph: "+233201234567", req: true }), "Include the country code. We text a code to confirm.")}<button class="btn-light" type="submit" style="width:100%">Send code</button></form>`),
     "change-password": (c) => openSheet("Change password", `<form data-fx-form="change-password">${fld("Current password", inp("cur", { type: "password", req: true, ac: "current-password" }))}${fld("New password", inp("pw", { type: "password", req: true, min: 8, ac: "new-password" }), "8+ characters with a small letter, a capital letter, a number and a symbol.")}${fld("Confirm new password", inp("pw2", { type: "password", req: true, ac: "new-password" }))}<button class="btn-light" type="submit" style="width:100%">Update password</button><button class="btn-dark" type="button" data-fx="forgot-password" style="width:100%;margin-top:10px">Forgot your current password?</button></form>`),
+    "delete-account": (c) => openSheet("Delete account", `<form data-fx-form="delete-account"><p>This permanently deletes your account: your profile, photos, documents, chats, job posts and projects you own. It can't be undone.</p><p class="cap2">Withdraw any money in your wallet and finish open orders or held payments first. Payment records are kept, as the law requires.</p>${fld("Your password", inp("cur", { type: "password", ac: "current-password" }), "Leave empty if you never set a password.")}${fld('Type DELETE to confirm', inp("confirm", { req: true, ph: "DELETE", ac: "off" }))}<button class="btn-danger" type="submit" style="width:100%">Delete my account</button></form>`),
     "forgot-password": async (c) => { await c.sb.auth.signOut(); location.href = "auth.html?mode=reset"; },
     "add-past": () => openSheet("Add a past project", `<form data-fx-form="add-past">${fld("Project name", inp("name", { req: true, max: 100 }))}${fld("Client", inp("client", { max: 100 }))}${fld("Year", inp("year", { type: "number", min: 1990, step: 1 }))}${fld("What you delivered", area("description", { max: 400 }))}<button class="btn-light" type="submit" style="width:100%">Add project</button></form>`),
     "del-past": async (c, el) => { const list = [...(c.profile.past_projects_json || [])]; list.splice(+el.dataset.i, 1); await save(c, { past_projects_json: list }); await refreshMe(); },
@@ -462,6 +463,18 @@
         if (re.error) throw new Error("Your current password isn't right.");
         const { error } = await c.sb.auth.updateUser({ password: d.pw }); if (error) throw error;
         closeSheet(); c.toast("Password updated");
+      }
+      else if (k === "delete-account") {
+        if (d.confirm.trim().toUpperCase() !== "DELETE") throw new Error("Type DELETE to confirm.");
+        const user = (await c.sb.auth.getUser()).data.user;
+        // a password, when the account has one, proves it's the owner and not someone holding an unlocked phone
+        if (d.cur) { const re = await c.sb.auth.signInWithPassword({ email: user.email, password: d.cur }); if (re.error) throw new Error("Your password isn't right."); }
+        await rpc(c, "delete_my_account", {});
+        window.BX.accounts.forget(user.id);
+        await c.sb.auth.signOut({ scope: "local" }).catch(() => {});
+        try { sessionStorage.setItem("bx-deleted", "1"); } catch { /* private mode */ }
+        location.href = "index.html";
+        return;
       }
     } catch (err) { fail(c, err); }
     busyBtn(btn, false);

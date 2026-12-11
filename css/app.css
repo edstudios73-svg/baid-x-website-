@@ -522,3 +522,7 @@ body.sx-open { overflow: hidden; }
 .fs-more[open] summary::after { content: "\2212"; }
 .fs-more summary h3 { margin: 0; }
 .fs-more[open] summary { margin-bottom: 10px; }
+
+/* Destructive confirm (Delete account) */
+.btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border: 1px solid rgba(255, 92, 92, .45); border-radius: 999px; background: rgba(255, 92, 92, .14); color: #ff6b6b; font: inherit; font-weight: 600; cursor: pointer; }
+.btn-danger:disabled { opacity: .6; cursor: default; }
