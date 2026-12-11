@@ -153,7 +153,7 @@ test("website opens straight on the landing: no splash; the opening caption rise
   new Function(land); new Function(app);
 });
 
-test("landing film: one scroll-driven dark scene, captions and static feature panels, same timing as the app", () => {
+test("landing film: scan, exploded glass floors and the plan, captions, glass feature cards, same timing as the app", () => {
   const html = read("index.html"), film = read("js/film.js"), data = read("js/film-data.js"), css = read("css/landing.css");
   let dart = ""; try { dart = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* the app repo is not always next to this one */ }
   // markup: the film, four captions (the first is the opening screen with both buttons), the sentence, four panels
@@ -161,18 +161,21 @@ test("landing film: one scroll-driven dark scene, captions and static feature pa
   assert.match(html, /class="cap hero" data-cap>[\s\S]*?data-action="join"[\s\S]*?data-action="signin"/);
   assert.doesNotMatch(html, /id="lpSay"/, "no white sentence section"); assert.equal((html.match(/data-feat="\d"/g) || []).length, 4);
   assert.ok(html.indexOf('src="js/film-data.js"') < html.indexOf('src="js/film.js"') && html.indexOf('src="js/film.js"') < html.indexOf('src="js/landing.js"'));
-  // generated data has the model, the plan and four drawings
+  // generated data has the model and the plan
   const sandbox = { window: {} }; new Function("window", data)(sandbox.window);
   const D = sandbox.window.BX_FILM;
-  assert.ok(D.edges.length > 500 && D.faces.length > 100 && D.plan.length > 50); assert.equal(D.drawings.length, 4);
+  assert.ok(D.edges.length > 500 && D.faces.length > 100 && D.plan.length > 50); assert.equal(D.drawings, undefined);
   D.edges.forEach((e) => assert.equal(e.length, 6)); D.faces.forEach((q) => assert.equal(q.length, 12));
   // timing: camera keys, mixes and caption windows
-  assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 20, 22, 4\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
+  assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 22, 31, 7\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
   assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\]\]/);
   assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
-  assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset/, "no white paper and no drawn-in panels");
+  assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
+  assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);
+  assert.match(film, /new IntersectionObserver/, "feature cards rise in when they come into view");
+  for (let i = 0; i < 4; i++) assert.match(html, new RegExp(`data-feat="${i}"[\\s\\S]*?<div class="panel"><span class="ex">Example</span><div class="mk`));
   if (dart) {
-    assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
+    assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); assert.match(dart, /\[0\.5, -6, 22, 31, 7\.5, 6\]/); assert.match(dart, /const double _kLift = 2\.6;/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
   }
   // heights and reduced motion
   assert.match(css, /section\.lp-film \{ padding: 0; height: 360vh; height: 360svh;/);
