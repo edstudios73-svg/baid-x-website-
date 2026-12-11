@@ -177,20 +177,20 @@ test("landing film: scan, exploded glass floors and the plan, captions, then How
   for (const id of ["lp-how", "lp-for"]) assert.match(html, new RegExp(`id="${id}" class="lp-scenes" data-scenes`));
   assert.equal((html.match(/data-scene="/g) || []).length, 8, "three steps and five roles");
   assert.ok(html.indexOf('src="js/film.js"') < html.indexOf('src="js/scenes.js"'));
-  assert.match(scenes, /const PER = 0\.5;/); assert.match(scenes, /search: \[\["c", 10\.5, 10\.5, 6\.5\], \["p", 15\.2, 15\.2, 20\.5, 20\.5\]\]/);
-  assert.match(scenes, /shown \+= \(goal - shown\) \* 0\.3/); assert.match(scenes, /prefers-reduced-motion: reduce/);
-  assert.match(css, /section\.lp-scenes \{ padding: 0; height: calc\(100svh \+ var\(--scenes, 3\) \* 50svh\); \}/);
+  assert.match(scenes, /const PER = 0\.35;/); assert.match(scenes, /search: \[\["c", 10\.5, 10\.5, 6\.5\], \["p", 15\.2, 15\.2, 20\.5, 20\.5\]\]/);
+  assert.match(scenes, /shown \+= \(goal - shown\) \* 0\.45/); assert.match(scenes, /prefers-reduced-motion: reduce/);
+  assert.match(css, /section\.lp-scenes \{ padding: 0; height: calc\(100svh \+ var\(--scenes, 3\) \* 35svh\); \}/);
   assert.match(html, /id="lp-faq" data-reveal/); new Function(scenes);
   if (dart) { let sd = ""; try { sd = read("../baid-x-mobile-/lib/features/directory/presentation/landing_scenes.dart"); } catch { /* app repo not next to this one */ }
-    if (sd) { assert.match(sd, /const double kScenePer = 0\.5;/); assert.match(sd, /\('c', \[10\.5, 10\.5, 6\.5\]\)/); } }
-  assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
+    if (sd) { assert.match(sd, /const double kScenePer = 0\.35;/); assert.match(sd, /\('c', \[10\.5, 10\.5, 6\.5\]\)/); } }
+  assert.match(film, /shown \+= \(goal - shown\) \* 0\.45/);
   assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
   assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);
   if (dart) {
     assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); assert.match(dart, /\[0\.5, -6, 22, 31, 7\.5, 6\]/); assert.match(dart, /const double _kLift = 2\.6;/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88", "0\\.9, 1\\.08"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
   }
   // heights and reduced motion
-  assert.match(css, /section\.lp-film \{ padding: 0; height: 360vh; height: 360svh;/);
+  assert.match(css, /section\.lp-film \{ padding: 0; height: 280vh; height: 280svh;/);
   assert.doesNotMatch(css, /lp-say|#f4f4f2/); assert.match(css, /\.lp-film \.cap\.hero > \* \{ animation: lpUp \.35s/);
   assert.match(film, /prefers-reduced-motion: reduce/); assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.lp-bg, \.lp-film \.cap\.hero > \*/);
   // colours: black, white and greys only

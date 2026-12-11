@@ -65754,7 +65754,7 @@ $S:485}
 A.a22.prototype={
 t(a){return A.bzb(new A.azT(A.b7(a,B.da,t.w).w.ax))}}
 A.azT.prototype={
-$2(a,b){var s=null,r=b.y,q=this.a,p=q?0:r*2.6,o=B.e.c8(b.d,0,p),n=p===0?0:o/p
+$2(a,b){var s=null,r=b.y,q=this.a,p=q?0:r*1.8,o=B.e.c8(b.d,0,p),n=p===0?0:o/p
 if(q)return new A.p8(new A.LJ(0,!0,r,0,s),s)
 return new A.p8(A.cb(A.df(B.au,A.a([A.eL(s,new A.LJ(n,!1,0,r-Math.min(r,b.r),s),r,s,0,0,o,s)],t.p),B.w,B.aH,s),r+p,s),s)},
 $S:209}
@@ -65848,7 +65848,7 @@ A.ML.prototype={
 t(a){if(A.b7(a,B.da,t.w).w.ax)return new A.p8(new A.a8r(this.c,null),null)
 return A.bzb(new A.azU(this))}}
 A.azU.prototype={
-$2(a,b){var s=null,r=b.y,q=this.a.c,p=r*0.5*q.length,o=b.d,n=B.e.c8(o,0,p),m=Math.min(r,b.r)
+$2(a,b){var s=null,r=b.y,q=this.a.c,p=r*0.35*q.length,o=b.d,n=B.e.c8(o,0,p),m=Math.min(r,b.r)
 return new A.p8(A.cb(A.df(B.au,A.a([A.eL(s,new A.a4Z(q,o>0?n/p:Math.max(-0.2,-(r-m)/p),s),r,s,0,0,n,s)],t.p),B.w,B.aH,s),r+p,s),s)},
 $S:209}
 A.a4Z.prototype={

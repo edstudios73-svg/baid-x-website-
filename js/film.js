@@ -204,7 +204,7 @@
   const through = (el) => { const r = el.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top / span) : 0; };
   let shown = 0, goal = 0, gliding = false;
   const glide = () => {
-    shown += (goal - shown) * 0.3; // a short catch-up, quick enough that the scroll never feels slow
+    shown += (goal - shown) * 0.45; // a short catch-up, quick enough that the scroll never feels slow
     if (Math.abs(goal - shown) < 0.0005) shown = goal;
     frame(shown); captions(shown);
     gliding = shown !== goal;

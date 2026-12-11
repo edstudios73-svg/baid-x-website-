@@ -185,7 +185,7 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 /* ---------- the film: one building site, driven by scroll (js/film.js) ----------
    A tall section with a sticky screen-high stage. The canvas draws the scene; captions sit
    at the bottom on phones and on the left on wide screens. The app's landing_film.dart matches. */
-.lp > section.lp-film { padding: 0; height: 360vh; height: 360svh; margin-top: -68px; }
+.lp > section.lp-film { padding: 0; height: 280vh; height: 280svh; margin-top: -68px; }
 .lp-film .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #060606; }
 .lp-film canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* a soft shade under the captions so white text reads over the model */
@@ -236,7 +236,7 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
    A sticky screen-high stage on the black grid; each scene's icon draws itself in glowing
    white lines while its caption comes in word by word, in the film's caption spot.
    The app's landing_scenes.dart matches. */
-.lp > section.lp-scenes { padding: 0; height: calc(100svh + var(--scenes, 3) * 50svh); }
+.lp > section.lp-scenes { padding: 0; height: calc(100svh + var(--scenes, 3) * 35svh); }
 .lp-scenes .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #060606;
   background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
   background-size: 44px 44px; background-position: center; }

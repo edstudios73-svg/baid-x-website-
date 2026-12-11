@@ -17,7 +17,7 @@
     supplier: [["p", 3, 7, 14, 7, 14, 16, 3, 16, 3, 7], ["p", 14, 10, 18, 10, 21, 13, 21, 16, 14, 16], ["c", 7, 18, 1.7], ["c", 17, 18, 1.7]],
     client: [["p", 4, 11, 12, 4.5, 20, 11], ["p", 6, 9.5, 6, 20, 18, 20, 18, 9.5], ["p", 10, 20, 10, 15, 14, 15, 14, 20]],
   };
-  const PER = 0.5; // each scene holds the screen for half a viewport height of scrolling
+  const PER = 0.35; // each scene holds the screen for about a third of a viewport height of scrolling
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -82,7 +82,7 @@
     const through = () => { const r = sec.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top / span, -0.2, 1) : 0; };
     let shown = -0.2, goal = -0.2, gliding = false;
     const glide = () => {
-      shown += (goal - shown) * 0.3; // the film's quick catch-up
+      shown += (goal - shown) * 0.45; // the film's quick catch-up
       if (Math.abs(goal - shown) < 0.0005) shown = goal;
       frame(shown);
       gliding = shown !== goal;
