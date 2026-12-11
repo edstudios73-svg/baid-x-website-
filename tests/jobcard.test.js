@@ -241,7 +241,15 @@ test("app on the web: a quiet loading board in the page, then the app's own spla
   assert.doesNotMatch(html, /minMs/, "no fixed wait: the app's splash plays the opening");
   assert.match(html, /prefers-reduced-motion: reduce/);
   const v = JSON.parse(read("vercel.json"));
-  assert.ok(v.headers.some((h) => h.source.startsWith("/app/(assets|canvaskit") && /stale-while-revalidate/.test(h.headers[0].value)), "the app's files are kept by the browser so later visits open fast");
+  assert.ok(v.headers.some((h) => h.source.startsWith("/app/(canvaskit|icons)") && /stale-while-revalidate/.test(h.headers[0].value)), "the engine and icons are kept by the browser so later visits open fast");
+  for (const src of ["/app/(main.dart.js|flutter_bootstrap.js|flutter.js)", "/app/assets/(.*)"]) assert.ok(v.headers.some((h) => h.source === src && /max-age=0, must-revalidate/.test(h.headers[0].value)), `${src} is checked every visit, so a fresh load never mixes an old build with a new one`);
+  assert.match(read("app/flutter_bootstrap.js"), /_flutter\.loader\.load\(\);\s*$/, "starts without a service worker: the site does not serve one");
+  // a visitor sees the landing at once: it is marked active while the page parses, and its scripts load before the rest
+  const idx = read("index.html");
+  assert.match(idx, /<main class="screen" id="screen-landing">\s*<script>[^<]*sb-\.\+-auth-token[^<]*classList\.add\("active"\)/);
+  assert.ok(idx.indexOf('src="js/film.js"') < idx.indexOf('src="js/vendor/supabase.js"'), "the film loads before the sign-in library");
+  assert.match(read("css/landing.css"), /\.lp-film \.cap:not\(\.hero\) \{ pointer-events: none; opacity: 0; \}/, "later captions start hidden");
+  assert.match(read("css/landing.css"), /\.lp-film canvas\.on \{ opacity: 1; \}/, "the scene fades in");
 });
 
 test("www.baid-x.com: old host redirects except /api/, contact page, Baiden Creatives named, fees stated", () => {

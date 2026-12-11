@@ -220,5 +220,6 @@
   addEventListener("scroll", paint, { passive: true });
   addEventListener("resize", () => { size(); frame(shown); paint(); });
   size(); frame(0); captions(0); paint();
+  requestAnimationFrame(() => canvas.classList.add("on")); // fade the first frame in
   window.BX_FILM_FRAME = (t) => { goal = shown = t; frame(t); captions(t); }; // for screenshots and tests
 })();

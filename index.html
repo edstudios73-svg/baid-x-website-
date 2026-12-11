@@ -62,6 +62,7 @@
 
   <!-- Landing: what signed-out visitors see -->
   <main class="screen" id="screen-landing">
+    <script>/* a visitor (no saved sign-in) sees the landing at once, while the rest of the site loads */try{if(!Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)}))document.currentScript.parentNode.classList.add("active")}catch(e){}</script>
     <div class="lp">
       <div class="lp-bg" aria-hidden="true">
         <svg class="bp-land" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
@@ -351,6 +352,11 @@
   <div id="sheetRoot"></div>
   <div class="toast" id="toast" role="status"></div>
 
+  <!-- the landing's film and scenes come first so a fresh visit paints straight away; they need nothing below -->
+  <script src="js/film-data.js"></script>
+  <script src="js/film.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/landing.js"></script>
   <script src="js/vendor/supabase.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
@@ -371,10 +377,6 @@
   <script src="js/milestones.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/notify.js"></script>
-  <script src="js/film-data.js"></script>
-  <script src="js/film.js"></script>
-<script src="js/scenes.js"></script>
-  <script src="js/landing.js"></script>
   <script src="js/baidbot.js" defer></script>
 </body>
 </html>
