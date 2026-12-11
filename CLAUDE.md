@@ -1,6 +1,6 @@
 # BAID X — Website
 
-Static site (HTML/CSS/vanilla JS in `js/`) with serverless routes in `api/` on Vercel (project `baid-x-website`, Hobby plan: 12 functions max), backed by Supabase project `igfmmprlrybxsdzehwid`. Secrets live only in Vercel env vars; never print or commit them.
+Static site (HTML/CSS/vanilla JS in `js/`) with serverless routes in `api/` on Vercel (project `baid-x-website`, Hobby plan: 12 functions max), backed by Supabase project `igfmmprlrybxsdzehwid`. Secrets live only in Vercel env vars; never print or commit them. Hosting is moving to a free Cloudflare Worker (`wrangler.toml`, `cloudflare/`, `scripts/cf-build.js`, steps in `docs/CLOUDFLARE.md`): it runs the same `api/` files through `cloudflare/node-adapter.js`, so every new route in `api/` is also added to `cloudflare/routes.js` (a test enforces it), and Cloudflare secrets are set in the Worker's settings, never in `wrangler.toml`.
 
 ## Website and app are one product
 
