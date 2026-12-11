@@ -231,7 +231,8 @@
 
     async notifications() {
       const t = tabOf("notif", "broadcast");
-      const items = [["broadcast", "Broadcast"], ["scheduled", "Scheduled"], ["automations", "Automations", 1], ["history", "History"], ["delivery", "Delivery"]];
+      const items = [["broadcast", "Broadcast"], ["scheduled", "Scheduled"], ["automations", "Automations", 1], ["whatsapp", "WhatsApp templates", 1], ["history", "History"], ["delivery", "Delivery"]];
+      if (t === "whatsapp") return tabs("notif", items, t) + waTab(await waLib(true));
       if (t === "broadcast") return tabs("notif", items, t) + `<form class="c" id="bf"><div class="row2" style="margin-bottom:14px;color:var(--or);font-weight:800">Compose announcement</div><label class="fl"><span>Title</span><input class="in" name="title" placeholder="Platform update" required maxlength="100" /></label><label class="fl"><span>Message</span><textarea class="in" name="body" placeholder="Tell members what's new…" required maxlength="1000"></textarea></label><label class="fl"><span>Link (optional)</span><input class="in" name="href" placeholder="#/billing" /></label>
         <div class="fl"><span>Target roles</span><div class="seg" id="roleseg">${[["", "All members"], ["worker", "Workers"], ["company", "Companies"], ["project-manager", "Project managers"], ["business", "Businesses"], ["individual-employer", "Clients"]].map(([k, l], i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-r="${k}">${l}</button>`).join("")}</div></div>
         <div class="fl"><span>Channels</span><div class="seg"><button type="button" class="chan on" disabled>In-app</button><button type="button" class="chan" data-ch="sms" data-out="1">SMS</button><button type="button" class="chan" data-ch="whatsapp" data-out="1">WhatsApp</button><button type="button" class="chan" data-ch="email" data-out="1">Email</button><button type="button" class="chan" data-ch="push">Push</button></div><small>In-app delivers now. Add SMS, WhatsApp or email (one at a time) to also send it outside the app through Zend: you\'ll see who it reaches and confirm first. WhatsApp falls back to SMS for anyone not on WhatsApp. For email, the title is the subject. Push is recorded only.</small></div>
@@ -361,7 +362,7 @@
     d.innerHTML = `<div class="rv-bg" data-rv-close></div><aside class="rv"><div class="rv-load"><span class="spin"></span>Loading the full profile…</div></aside>`;
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
     let x; try { x = await rpc("admin_user_detail", { p_role: role, p_id: id }); } catch (e) { d.querySelector(".rv").innerHTML = `<div class="rv-load"><b>Couldn't load this member</b>${esc(e.message || "")}<button class="btn gh" data-rv-close style="margin-top:12px">Close</button></div>`; return; }
-    S.rv = x; d.querySelector(".rv").innerHTML = reviewHtml(x);
+    S.rv = x; d.querySelector(".rv").innerHTML = reviewHtml(x); loadWa(x.profile.id);
   }
   function closeReview() { document.getElementById("rvw")?.remove(); }
   function reviewHtml(x) {
@@ -389,6 +390,7 @@
       <div class="rv-body">
         ${p.rejection_reason ? `<div class="rv-note"><b>Last reviewer note</b>${esc(p.rejection_reason)}</div>` : ""}
         <section><h4>Readiness <span class="mut">${ready} of ${checks.length}</span></h4><div class="bar"><i style="width:${Math.round((ready / Math.max(1, checks.length)) * 100)}%"></i></div><div class="rv-checks">${checks.map(([k, v]) => `<span class="${v ? "ok" : "no"}">${v ? "✓" : "✕"} ${esc(k)}</span>`).join("")}</div></section>
+        <section id="rvwa"><h4>WhatsApp messages</h4><p class="mut">Loading what fits this member…</p></section>
         <section><h4>Identity and contact</h4><div class="rv-grid">${tile("Phone", phone || "—")}${tile("Email", a.email ? a.email + (a.email_confirmed ? " ✓" : " (unconfirmed)") : "Not added")}${tile("Ghana Card number", p.ghana_card_number || ps.ghana_card_number || "—")}${tile("Location", [p.city_town, p.region].filter(Boolean).join(", ") || "—")}</div></section>
         <section><h4>Documents</h4>${docHtml}</section>
         ${gallery.length ? `<section><h4>Portfolio</h4><div class="rv-gal">${gallery.map((u) => `<button class="th" data-doc="" data-path="${esc(u)}" style="background-image:url('${esc(u)}')"></button>`).join("")}</div></section>` : ""}
@@ -401,6 +403,76 @@
         <div class="rv-more"><button class="btn gh" data-msg="${esc(p.id)}">Message</button>${ac === "active" ? `<button class="btn gh w" data-rv-acct="suspended">Suspend</button>` : `<button class="btn gh ok" data-rv-acct="active">Reactivate</button>`}${isSuper ? `<button class="btn rm" data-rv-remove>Remove account</button>` : ""}</div>
       </footer>`;
   }
+  /* ---------------- WhatsApp template library (api/_lib/messaging/wa-library.js) ----------------
+     The drawer suggests the templates that fit this member, filled in from their own profile; staff can change every value,
+     see the exact text, and send. WhatsApp first when the template is approved, otherwise (or if they're not on WhatsApp) SMS. */
+  async function waLib(force) {
+    if (S.waLib && !force) return S.waLib;
+    const r = await smsCall({ action: "wa_overview" }); if (!r.ok) throw new Error(r.json.error || "Couldn't load the templates");
+    S.waLib = r.json; S.waT = Object.fromEntries(r.json.templates.map((t) => [t.key, t])); return S.waLib;
+  }
+  const waStatusPill = (st) => ({ approved: '<span class="pill ok">WhatsApp approved</span>', pending: '<span class="pill w">Waiting for WhatsApp</span>', rejected: '<span class="pill b">Rejected by WhatsApp</span>' })[st] || '<span class="pill">Not submitted</span>';
+  async function loadWa(uid) {
+    const box = () => document.getElementById("rvwa");
+    try {
+      const [, r] = await Promise.all([waLib(), smsCall({ action: "wa_member", user_id: uid })]);
+      if (!r.ok) throw new Error(r.json.error || "Couldn't load");
+      S.waM = { ...r.json, uid }; paintWa();
+    } catch (e) { if (box()) box().innerHTML = `<h4>WhatsApp messages</h4><p class="mut">${esc(e.message || "Not available")}</p>`; }
+  }
+  function paintWa() {
+    const b = document.getElementById("rvwa"), m = S.waM; if (!b || !m) return;
+    const blocked = m.opted_out ? "This member switched text messages off, so nothing can be sent." : !m.phone ? "No phone number on file, so nothing can be sent." : !m.live ? "Live sending is off (MESSAGING_LIVE), so messages can be prepared but not sent." : "";
+    const sug = (m.suggestions || []).filter((s) => S.waT[s.key]);
+    const hist = (m.history || []).map((h) => `<div class="rv-h"><span class="dot ${h.status === "failed" ? "b" : "ok"}"></span><div><b>${esc((S.waT[h.key] || {}).label || h.key)}</b> · ${h.status === "failed" ? `failed (${esc(h.error || "")})` : h.whatsapp ? "WhatsApp, SMS if not on it" : "SMS"}<small>${esc(when(h.at))} · ${h.source === "auto" ? "automatic" : "sent by staff"}</small></div></div>`).join("");
+    b.innerHTML = `<h4>WhatsApp messages <span class="mut">${m.phone ? esc(m.phone) : ""}</span></h4>
+      ${blocked ? `<div class="rv-note" style="margin-bottom:10px">${esc(blocked)}</div>` : ""}
+      ${sug.length ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Suggested for this member</div><div class="wa-sug">${sug.map((s) => `<button class="wa-s" data-wa-pick="${esc(s.key)}"><b>${esc(S.waT[s.key].label)}</b><small>${esc(s.why)}</small></button>`).join("")}</div>` : `<p class="mut">Nothing stands out for this member right now.</p>`}
+      <button class="btn gh" data-wa-all style="margin-top:8px">All templates (${Object.keys(S.waT).length})</button>
+      ${hist ? `<div style="margin-top:12px"><div class="mut" style="font-size:12px">Sent before</div>${hist}</div>` : ""}`;
+  }
+  function waPicker() {
+    const lib = S.waLib, st = (S.waM && S.waM.wa_status) || {};
+    modal(`<h3>Message templates</h3><p class="d">Pick one. Every value is filled from this member's profile and you can change it before sending.</p>
+      <div class="wa-lib">${lib.categories.map(([c, l]) => { const ts = lib.templates.filter((t) => t.cat === c); return ts.length ? `<div class="wa-cat">${esc(l)}</div>${ts.map((t) => `<button class="wa-s" data-wa-pick="${esc(t.key)}"><b>${esc(t.label)}</b><small>${esc(t.when)}</small>${st[t.key] === "approved" ? "" : '<small class="wa-sms">SMS only until WhatsApp approves it</small>'}</button>`).join("")}` : ""; }).join("")}</div>
+      <div class="acts"><button class="btn gh" data-closem>Close</button></div>`);
+  }
+  function waCompose(key) {
+    const t = S.waT[key], m = S.waM, st = (m.wa_status || {})[key], vals = { ...((m.defaults || {})[key] || {}) };
+    const d = modal(`<h3>${esc(t.label)}</h3><p class="d">${esc(t.when)}. ${st === "approved" ? "Goes by WhatsApp, or by SMS if they're not on WhatsApp." : "WhatsApp hasn't approved this one yet, so it goes by SMS."}</p>
+      ${t.vars.map(([k, l]) => `<label class="fl"><span>${esc(l)}</span><input class="in" data-wa-v="${esc(k)}" maxlength="200" value="${esc(vals[k] || "")}" placeholder="${esc(l)}" /></label>`).join("")}
+      <div class="mut" style="font-size:12px;margin-bottom:4px">${st === "approved" ? "WhatsApp message" : "Text message"}</div><div class="wa-prev" id="waprev"></div>
+      <div class="acts"><button class="btn gh" data-closem>Cancel</button><button class="btn ap" id="wago" ${m.opted_out || !m.phone || !m.live ? "disabled" : ""}>Send to ${esc(m.phone || "member")}</button></div>`);
+    const read = () => Object.fromEntries([...d.querySelectorAll("[data-wa-v]")].map((i) => [i.dataset.waV, i.value.replace(/\s+/g, " ").trim()]));
+    const paint = () => { const v = read(); d.querySelector("#waprev").textContent = (st === "approved" ? t.wa.replace(/\{\{(\w+)\}\}/g, (x, k) => v[k] || `[${k}]`) : t.sms.replace(/\{(\w+)\}/g, (x, k) => v[k] || `[${k}]`)) + (st === "approved" ? "\n\nBAID X by Baiden Creatives" : ""); };
+    d.addEventListener("input", paint); paint();
+    d.querySelector("#wago").onclick = async (ev) => {
+      const b = ev.currentTarget, v = read(), miss = t.vars.find(([k]) => !v[k]); if (miss) return toast(`Fill in "${miss[1]}"`);
+      b.disabled = true; b.textContent = "Sending…";
+      const r = await smsCall({ action: "wa_send", user_id: m.uid, key, params: v });
+      if (!r.ok) { b.disabled = false; b.textContent = `Send to ${m.phone || "member"}`; return toast(r.json.error || "Couldn't send"); }
+      closeModal(); toast(r.json.whatsapp ? "Sent: WhatsApp first, SMS if they're not on it" : "Sent by SMS"); loadWa(m.uid);
+    };
+  }
+  function waTab(lib) {
+    const st = Object.fromEntries((lib.status || []).map((r) => [r.key, r])), au = Object.fromEntries((lib.automations || []).map((a) => [a.key, a])), s7 = lib.sent_7d || {};
+    const counts = { approved: 0, pending: 0, rejected: 0, not_submitted: 0 }; lib.templates.forEach((t) => { counts[(st[t.key] || {}).wa_status || "not_submitted"]++; });
+    const fin = (S.me?.can || []).includes("finance:ADMINISTER");
+    const autos = lib.templates.filter((t) => t.auto && au[t.key]);
+    return `<div class="c" style="margin-bottom:14px"><div class="row2"><b style="color:var(--or)">WhatsApp template library</b><span class="pill ok">${counts.approved} approved</span><span class="pill w">${counts.pending} waiting</span>${counts.rejected ? `<span class="pill b">${counts.rejected} rejected</span>` : ""}${counts.not_submitted ? `<span class="pill">${counts.not_submitted} not submitted</span>` : ""}
+      ${fin ? `<span class="ml"></span>${counts.not_submitted ? '<button class="btn-or" data-wa-sync="1">Submit to WhatsApp</button>' : ""}<button class="btn gh" data-wa-sync="0">Refresh status</button>` : ""}</div>
+      <p class="mut" style="margin-top:8px">Send any of these to one member from Users → Review → WhatsApp messages: the right ones are suggested and filled in from the member's profile. WhatsApp approves each template on its own; until it does, that template goes by SMS. Anyone not on WhatsApp gets the SMS.</p></div>
+      ${lib.categories.map(([c, l]) => { const ts = lib.templates.filter((t) => t.cat === c); return ts.length ? `<h2 class="sec">${esc(l)}</h2>` + table(["Template", "Message", "Status", "Sent (7 days)"], ts.map((t) => `<tr><td><b>${esc(t.label)}</b><div class="mut">${esc(t.when)}</div><div class="mono">${esc(t.zend)}${t.category === "marketing" ? " · marketing" : ""}</div></td><td class="mut" style="max-width:420px;white-space:pre-line">${esc(t.wa)}</td><td>${waStatusPill((st[t.key] || {}).wa_status)}</td><td>${s7[t.key] ? `${s7[t.key].admin} by staff · ${s7[t.key].auto} automatic${s7[t.key].failed ? ` · ${s7[t.key].failed} failed` : ""}` : "—"}</td></tr>`)) : ""; }).join("")}
+      <h2 class="sec">Automatic messages</h2>
+      <div class="c" style="margin-bottom:14px"><div class="row2"><b style="color:var(--or)">Send these by themselves</b><span class="pill ${lib.master ? "ok" : "b"}">${lib.master ? "ON" : "OFF"}</span>${fin ? `<button class="btn ${lib.master ? "gh" : "btn-or"} ml" data-wa-master="${lib.master ? "0" : "1"}">${lib.master ? "Turn all off" : "Turn on"}</button>` : ""}</div>
+      <p class="mut" style="margin-top:8px">Once an hour between 9:00 and 18:00 (Ghana time), every rule that is On finds the members it fits and sends them its template, filled in from their profile. A member gets the same message again only after the repeat gap, and never more than the limit. People who switched text messages off are skipped. Each message costs Zend credit; the daily limit for all automatic messages is shared with the welcome texts.</p></div>
+      <div class="g g2">${autos.map((t) => { const a = au[t.key]; return `<div class="c" data-wa-auto="${esc(t.key)}"><div class="row2"><b>${esc(t.label)}</b><label class="pill ${a.enabled ? "ok" : "b"}" style="cursor:pointer"><input type="checkbox" data-wa-on ${a.enabled ? "checked" : ""} ${fin ? "" : "disabled"} style="margin-right:6px" />${a.enabled ? "On" : "Off"}</label></div>
+        <p class="mut" style="margin:6px 0 10px">${esc(t.auto.help)}</p>
+        <div class="row2" style="gap:8px;flex-wrap:wrap"><label class="fl" style="margin:0"><span>Wait (days)</span><input class="in" type="number" min="0" max="90" data-wa-n="delay_days" value="${a.delay_days}" style="width:90px" ${fin ? "" : "disabled"} /></label><label class="fl" style="margin:0"><span>Repeat gap (days)</span><input class="in" type="number" min="1" max="365" data-wa-n="cooldown_days" value="${a.cooldown_days}" style="width:90px" ${fin ? "" : "disabled"} /></label><label class="fl" style="margin:0"><span>At most (times)</span><input class="in" type="number" min="1" max="20" data-wa-n="max_sends" value="${a.max_sends}" style="width:90px" ${fin ? "" : "disabled"} /></label></div>
+        <div class="mut" style="margin-top:8px">${waStatusPill((st[t.key] || {}).wa_status)} ${s7[t.key] ? `${s7[t.key].auto} sent automatically in 7 days` : ""}</div>
+        ${fin ? '<button class="btn-or" style="margin-top:10px" data-wa-auto-save>Save</button>' : ""}</div>`; }).join("")}</div>`;
+  }
+
   async function removeMember() {
     const x = S.rv, p = x.profile || {}, name = NAME_COL.map((k) => p[k]).find(Boolean) || "this member";
     const d = modal(`<h3>Remove ${esc(name)} from BAID X?</h3><p class="d">Their account, profile, documents, listings, applications, chats and notifications are deleted. They will no longer be able to sign in, and their phone number can register again as a new account. This can't be undone.</p>
@@ -591,6 +663,11 @@
       return;
     }
     if (q("[data-rv-remove]")) return removeMember();
+    if ((el = q("[data-wa-pick]"))) { if (!S.waM) return; return waCompose(el.dataset.waPick); }
+    if (q("[data-wa-all]")) return waPicker();
+    if ((el = q("[data-wa-sync]"))) { const sub = el.dataset.waSync === "1"; if (sub && !(await ask("Submit the missing templates to WhatsApp?", "Each one goes to Zend once and WhatsApp reviews it, usually within a day. Nothing is sent to members.", { label: "Submit" }))) return; el.disabled = true; const r = await smsCall({ action: "wa_sync", submit: sub }); el.disabled = false; toast(r.ok ? (r.json.errors && r.json.errors.length ? `${r.json.errors.length} couldn't be submitted: ${r.json.errors[0].message || r.json.errors[0].kind}` : sub ? "Submitted. WhatsApp will review them." : "Status refreshed") : r.json.error || "Couldn't reach Zend"); return rerender(); }
+    if ((el = q("[data-wa-master]"))) { const on = el.dataset.waMaster === "1"; if (on && !(await ask("Turn on automatic WhatsApp messages?", "Every rule switched On below starts messaging the members it fits, once an hour in the daytime. Each message costs Zend credit.", { label: "Turn on" }))) return; const r = await smsCall({ action: "wa_auto_master", enabled: on }); toast(r.ok ? (on ? "Automatic messages are on" : "Automatic messages are off") : r.json.error || "Couldn't change it"); return rerender(); }
+    if ((el = q("[data-wa-auto-save]"))) { const box = el.closest("[data-wa-auto]"), n = (k) => parseInt(box.querySelector(`[data-wa-n="${k}"]`).value, 10); el.disabled = true; const r = await smsCall({ action: "wa_auto_save", key: box.dataset.waAuto, enabled: box.querySelector("[data-wa-on]").checked, delay_days: n("delay_days"), cooldown_days: n("cooldown_days"), max_sends: n("max_sends") }); el.disabled = false; toast(r.ok ? "Saved" : r.json.error || "Couldn't save"); return r.ok ? rerender() : undefined; }
     if ((el = q("[data-prof]"))) { const u = S.ulist[+el.dataset.prof]; return modal(`<div class="row2">${avatar(u.name, u.photo)}<div><h3 style="margin:0">${esc(u.name)}</h3><div class="mono">${esc(u.baid || "")}</div></div></div><div style="margin-top:12px"><div class="kv"><span>Role</span><b>${esc(pretty(u.role))}</b></div><div class="kv"><span>Phone</span><b>${esc(u.phone || "—")}</b></div><div class="kv"><span>Email</span><b>${esc(u.email || "—")}</b></div><div class="kv"><span>Verification</span>${stPill(u.verification || "unverified")}</div><div class="kv"><span>Plan</span><b>${esc(pretty(u.plan))}</b></div><div class="kv"><span>Account</span>${stPill(u.account_status || "active")}</div><div class="kv"><span>Joined</span><b>${esc(day(u.created_at))}</b></div></div><div class="acts"><button class="btn gh" data-closem>Close</button><button class="btn ap" data-msg="${esc(u.id)}">Message</button></div>`); }
     if (q("[data-closem]")) return closeModal();
     if ((el = q("[data-msg]"))) { closeModal(); closeReview(); try { const cid = await rpc("start_conversation", { p_other: el.dataset.msg, p_subject: null }); S.msgConv = cid; if (S.page === "messages") rerender(); else go("messages"); } catch (er) { toast(er.message); } return; }

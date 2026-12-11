@@ -1,6 +1,7 @@
 // POST /api/messaging-admin — staff only. Messaging through Zend (https://tryzend.com/docs): SMS, WhatsApp (approved templates,
 // SMS fallback) and email. Actions: status/refresh, live_test, message_status, sms_broadcast (any channel), sms_schedule,
-// sms_job_cancel, sms_automation_save, sms_automations_master. Never returns keys, secrets, codes or full numbers.
+// sms_job_cancel, sms_automation_save, sms_automations_master, and the WhatsApp template library: wa_overview, wa_sync,
+// wa_member, wa_send, wa_auto_save, wa_auto_master. Never returns keys, secrets, codes or full numbers.
 const { cfg, configured, liveAllowed, emailReady } = require("./_lib/messaging/config");
 const { request } = require("./_lib/messaging/client");
 const { sendMessage, messageStatus } = require("./_lib/messaging/messages");
@@ -9,6 +10,9 @@ const { adminCan, supa, rpc, audit, maskPhone } = require("./_lib/messaging/rout
 const { ROLES, CHANNELS, cleanText, cleanSubject, plan, execute: execBroadcast } = require("./_lib/messaging/broadcast");
 const { validateTemplate } = require("./_lib/messaging/templates");
 const { normalizeGhanaPhone } = require("./_lib/messaging/phone");
+const { T, BY_KEY, CATS, AUTO_KEYS, defaults, checkParams, suggestions, publicList } = require("./_lib/messaging/wa-library");
+const { syncLibrary } = require("./_lib/messaging/wa-sync");
+const { sendToMember, memberContext } = require("./_lib/messaging/wa-send");
 
 const maskEmail = (e) => String(e).replace(/^(.).*(@.*)$/, "$1***$2");
 const settings = () => ({ configured: configured(), live: liveAllowed(), sender_id: cfg().sender || null, phone_auth: cfg().phoneAuth, otp_channel: cfg().otpChannels.join(" + "),
@@ -158,6 +162,75 @@ module.exports = async (req, res) => {
       const r = await supa("/rest/v1/platform_settings?key=eq.sms_automations_enabled", { method: "PATCH", headers: { Prefer: "return=representation" }, body: { value: req.body.enabled } });
       if (!r.ok || !Array.isArray(r.json) || !r.json.length) return res.status(500).json({ error: "Couldn't save." });
       await audit("msg.automations_master", null, { enabled: req.body.enabled }); return res.status(200).json({ ok: true, enabled: req.body.enabled });
+    }
+
+    // ---- WhatsApp template library (wa-library.js): per-member sends from the member drawer, approval status, automations ----
+    if (act === "wa_overview") {
+      if (!(await adminCan(req, "users:VIEW"))) return res.status(403).json({ error: "Not allowed." });
+      const [rows, autos, master, logs] = await Promise.all([supa("/rest/v1/wa_templates?select=key,zend_id,wa_status,checked_at"), supa("/rest/v1/wa_automations?select=key,enabled,delay_days,cooldown_days,max_sends,updated_at"),
+        supa("/rest/v1/platform_settings?key=eq.wa_automations_enabled&select=value"), supa(`/rest/v1/notification_logs?meta->>wa_template=not.is.null&created_at=gte.${new Date(Date.now() - 7 * 86400000).toISOString()}&select=status,meta&limit=5000`)]);
+      const sent7 = {}; for (const l of Array.isArray(logs.json) ? logs.json : []) { const k = l.meta && l.meta.wa_template; if (!k) continue; const s = (sent7[k] = sent7[k] || { admin: 0, auto: 0, failed: 0 }); if (l.status === "failed") s.failed++; else s[l.meta.source === "auto" ? "auto" : "admin"]++; }
+      return res.status(200).json({ categories: CATS, templates: publicList(), status: Array.isArray(rows.json) ? rows.json : [], automations: Array.isArray(autos.json) ? autos.json : [], master: Array.isArray(master.json) && master.json[0] ? master.json[0].value === true : false, sent_7d: sent7, live: liveAllowed() });
+    }
+    if (act === "wa_sync") {
+      // submit: true sends the missing templates to Zend for WhatsApp approval (each once). Otherwise only refreshes statuses.
+      if (!(await adminCan(req, "finance:ADMINISTER"))) return res.status(403).json({ error: "Not allowed." });
+      if (!configured()) return res.status(503).json({ error: "Zend is not configured." });
+      const submit = req.body.submit === true;
+      let out; try { out = await syncLibrary({ submit }); } catch (e) { return res.status(502).json({ error: "Couldn't reach Zend.", error_category: (e && e.kind) || "ERROR" }); }
+      const up = await supa("/rest/v1/wa_templates?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: out.rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })) });
+      if (!up.ok) return res.status(500).json({ error: "Couldn't save the statuses." });
+      await audit("msg.wa_sync", null, { submit, errors: out.errors.length }, await actorOf());
+      return res.status(200).json({ ok: true, status: out.rows, errors: out.errors });
+    }
+    if (act === "wa_member") {
+      if (!(await adminCan(req, "users:VIEW"))) return res.status(403).json({ error: "Not allowed." });
+      const uid = String(req.body.user_id || ""); if (!/^[0-9a-f-]{36}$/i.test(uid)) return res.status(400).json({ error: "Bad member id." });
+      const ctx = await memberContext(uid); if (!ctx) return res.status(404).json({ error: "Member not found." });
+      const [rows, hist] = await Promise.all([supa("/rest/v1/wa_templates?select=key,wa_status"), supa(`/rest/v1/notification_logs?user_id=eq.${uid}&meta->>wa_template=not.is.null&select=status,error,meta,created_at&order=created_at.desc&limit=20`)]);
+      const st = Object.fromEntries((Array.isArray(rows.json) ? rows.json : []).map((r) => [r.key, r.wa_status]));
+      const phone = normalizeGhanaPhone(ctx.phone);
+      return res.status(200).json({ live: liveAllowed(), phone: phone ? maskPhone(phone) : null, opted_out: !!ctx.opted_out, account_status: ctx.account_status,
+        suggestions: suggestions(ctx), defaults: Object.fromEntries(T.map((t) => [t.key, defaults(t, ctx)])), wa_status: st,
+        history: (Array.isArray(hist.json) ? hist.json : []).map((h) => ({ key: h.meta.wa_template, source: h.meta.source || "admin", whatsapp: !!h.meta.whatsapp, status: h.status, error: h.error, at: h.created_at })) });
+    }
+    if (act === "wa_send") {
+      // One template to one member, by a staff member who can edit users. Values are checked, the member must not have switched
+      // text messages off, and the same template can't go to the same member twice within 10 minutes (double clicks).
+      if (!(await adminCan(req, "users:EDIT"))) return res.status(403).json({ error: "Not allowed." });
+      if (!liveAllowed()) return res.status(409).json({ error: "Live sending is not switched on (MESSAGING_LIVE). Nothing was sent." });
+      const uid = String(req.body.user_id || ""), key = String(req.body.key || "");
+      if (!/^[0-9a-f-]{36}$/i.test(uid)) return res.status(400).json({ error: "Bad member id." });
+      const t = BY_KEY[key]; if (!t) return res.status(400).json({ error: "Unknown template." });
+      const chk = checkParams(t, req.body.params); if (chk.error) return res.status(400).json({ error: chk.error });
+      const recent = await supa(`/rest/v1/notification_logs?user_id=eq.${uid}&meta->>wa_template=eq.${encodeURIComponent(key)}&status=in.(queued,sent)&created_at=gte.${new Date(Date.now() - 600000).toISOString()}&select=id&limit=1`);
+      if (recent.ok && Array.isArray(recent.json) && recent.json.length) return res.status(409).json({ error: "This message went to this member a few minutes ago." });
+      const actor = (await actorOf()) || "unknown";
+      const lim = await rpc("rl_hit", { p_key: `wa:send:${actor}`, p_window_s: 3600, p_max: 60 });
+      if (!lim.ok) return res.status(503).json({ error: "Try again shortly." }); if (lim.json.allowed === false) return res.status(429).json({ error: "You've sent a lot of messages this hour. Try again later." });
+      const r = await sendToMember({ userId: uid, key, params: chk.params, source: "admin", actor });
+      await audit(r.sent ? "msg.wa_send" : "msg.wa_send_failed", uid, { key, whatsapp: !!r.whatsapp, reason: r.reason || null }, actor);
+      if (r.sent) return res.status(200).json({ ok: true, ...r });
+      const why = { OPTED_OUT: "This member switched text messages off.", NO_PHONE: "This member has no phone number on file.", NO_MEMBER: "Member not found.", MISSING_VALUE: r.error };
+      return res.status(r.reason === "OPTED_OUT" || r.reason === "NO_PHONE" ? 409 : 502).json({ error: why[r.reason] || (r.maybe_sent ? "No answer from Zend: it may still have been sent. Check the history before trying again." : `Zend didn't take it (${r.reason}).`), reason: r.reason });
+    }
+    if (act === "wa_auto_save") {
+      if (!(await adminCan(req, "finance:ADMINISTER"))) return res.status(403).json({ error: "Not allowed." });
+      const key = String(req.body.key || ""); if (!AUTO_KEYS.includes(key)) return res.status(400).json({ error: "Unknown automation." });
+      const n = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+      if (typeof req.body.enabled !== "boolean" || !n(req.body.delay_days, 0, 90) || !n(req.body.cooldown_days, 1, 365) || !n(req.body.max_sends, 1, 20)) return res.status(400).json({ error: "Check the numbers: wait 0-90 days, repeat every 1-365 days, at most 1-20 times." });
+      const actor = await actorOf();
+      const r = await supa(`/rest/v1/wa_automations?key=eq.${key}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { enabled: req.body.enabled, delay_days: req.body.delay_days, cooldown_days: req.body.cooldown_days, max_sends: req.body.max_sends, updated_at: new Date().toISOString(), updated_by: actor } });
+      if (!r.ok || !Array.isArray(r.json) || !r.json.length) return res.status(500).json({ error: "Couldn't save." });
+      await audit("msg.wa_auto_saved", key, { enabled: req.body.enabled, delay: req.body.delay_days, cooldown: req.body.cooldown_days, max: req.body.max_sends }, actor);
+      return res.status(200).json({ ok: true });
+    }
+    if (act === "wa_auto_master") {
+      if (!(await adminCan(req, "finance:ADMINISTER"))) return res.status(403).json({ error: "Not allowed." });
+      if (typeof req.body.enabled !== "boolean") return res.status(400).json({ error: "Say whether it is on or off." });
+      const r = await supa("/rest/v1/platform_settings?key=eq.wa_automations_enabled", { method: "PATCH", headers: { Prefer: "return=representation" }, body: { value: req.body.enabled } });
+      if (!r.ok || !Array.isArray(r.json) || !r.json.length) return res.status(500).json({ error: "Couldn't save." });
+      await audit("msg.wa_auto_master", null, { enabled: req.body.enabled }, await actorOf()); return res.status(200).json({ ok: true, enabled: req.body.enabled });
     }
 
     // status (default) and refresh. Zend has no balance endpoint, so refresh only checks that the API key works (a free read).

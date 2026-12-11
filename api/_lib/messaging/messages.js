@@ -11,13 +11,14 @@ function checkMessage(message) {
   if (typeof message !== "string" || !message.trim() || message.length > 1600) throw new MessagingError("BAD_MESSAGE", 0, "message must be 1-1600 characters"); // Zend: 10 SMS parts
 }
 
-// One message. whatsapp: { kind: "announce" | "notify", params } tries WhatsApp first when that template is configured.
+// One message. whatsapp: { kind: "announce" | "notify", params } tries WhatsApp first when that template is configured;
+// { templateId, params } uses that approved template (the library in wa-library.js). Both fall back to SMS with `message`.
 async function sendMessage({ to, message, whatsapp }) {
   requireLive("Sending");
   const phone = normalizeGhanaPhone(to);
   if (!phone) throw new MessagingError("BAD_PHONE", 0, "invalid recipient");
   checkMessage(message);
-  const { channels, templateId } = channelsFor(whatsapp && whatsapp.kind, !!whatsapp);
+  const { channels, templateId } = whatsapp && whatsapp.templateId ? { channels: ["whatsapp", "sms"], templateId: String(whatsapp.templateId) } : channelsFor(whatsapp && whatsapp.kind, !!whatsapp);
   const body = { to: e164(phone), body: message, preferred_channels: channels };
   if (templateId) { body.template_id = templateId; body.template_params = whatsapp.params || {}; }
   if (cfg().sender) body.sender_id = cfg().sender;

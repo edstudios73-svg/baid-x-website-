@@ -36,7 +36,7 @@ Vercel keeps serving the site until the last step.
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `PAYSTACK_SECRET_KEY`
    - `CRON_SECRET`
-   - Zend messaging: `ZEND_API_KEY` and `ZEND_WEBHOOK_SECRET` (Secret); `ZEND_EMAIL_FROM` = `Baiden Creatives <hello@baid-x.com>`; `MESSAGING_PHONE_AUTH` = `true`; `MESSAGING_LIVE` = `true` once ready to send; `ZEND_SENDER_ID` = `BAID X` only after Zend approves it. SasuSync is no longer used.
+   - Zend messaging: `ZEND_API_KEY` and `ZEND_WEBHOOK_SECRET` (Secret); `ZEND_EMAIL_FROM` = `Baiden Creatives <hello@baid-x.com>`; `MESSAGING_PHONE_AUTH` = `true`; `MESSAGING_LIVE` = `true` once ready to send; `ZEND_SENDER_ID` = `BAID-X` (approved in Zend; it is also the account's default). SasuSync is no longer used.
    - `ANTHROPIC_API_KEY` only if it is used here (BAID Bot's key lives in Supabase)
 
    Copy the values from where you keep them, or create new ones. Vercel won't show "Sensitive" values again.
