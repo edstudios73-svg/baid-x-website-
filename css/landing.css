@@ -1,5 +1,5 @@
-/* BAID X landing page (signed-out visitors): one still hero, three steps, the
-   five account types, four questions. Black, white and glass, the colours of the logo. */
+/* BAID X landing page (signed-out visitors): the scroll film, the sentence, four drawn
+   feature panels, the visitor tools, three steps, the five account types, four questions. Black, white and glass, the colours of the logo. */
 .lp { --accent: #ffffff; --line: rgba(255,255,255,.10); --card: #101010; --muted: #9a9a9a; position: relative; overflow-x: clip; }
 body.is-guest #nav, body.is-guest .g-art { display: none !important; }
 body.is-guest { padding-bottom: 0 !important; background-image: none; }
@@ -37,13 +37,6 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 .lp-bar .lp-menu .acts .btn { flex: 1; height: 46px; justify-content: center; }
 @media (max-width: 860px) { .lp-menu-btn { display: grid; } .lp-bar .wrap { gap: 12px; } }
 @media (min-width: 861px) { .lp-menu { display: none !important; } }
-
-/* hero */
-.lp-hero { padding: 64px 0 72px !important; }
-.lp-hero .wrap > div { max-width: 760px; }
-.lp-hero h1 { font-size: clamp(38px, 6.4vw, 72px); line-height: 1.0; letter-spacing: -.04em; margin: 0 0 22px; font-weight: 800; text-wrap: balance; }
-.lp-hero h1 .accent { color: #8f8f8f; }
-.lp-hero .cta { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
 
 /* how it works: three steps */
 .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -99,8 +92,6 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 @media (max-width: 560px) {
   .lp section { padding: 52px 0; }
   .lp .wrap { padding: 0 16px; }
-  .lp-hero { padding: 36px 0 40px !important; }
-  .lp-hero .cta .btn { flex: 1 1 100%; }
   .lp h2 { margin-bottom: 20px; }
   .lp-steps { gap: 10px; } .lp-steps li { padding: 16px 18px; border-radius: 18px; }
   .lp-steps h3 { margin: 6px 0 4px; font-size: 16px; } .lp-steps p { font-size: 13.5px; }
@@ -155,82 +146,6 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 .lp > header.lp-bar { position: sticky; z-index: 30; }
 .lp { --gl: rgba(255,255,255,.07); --gl-line: rgba(255,255,255,.16); --gl-edge: inset 0 1px 0 rgba(255,255,255,.12); --gl-blur: blur(20px) saturate(1.4); }
 
-/* ---------- hero stats: one slim glass pill ---------- */
-.lp-hero .proof { display: inline-flex; align-items: center; margin-top: 28px; padding: 9px 4px; border-radius: 999px; max-width: 100%;
-  background: var(--gl); border: 1px solid var(--gl-line); box-shadow: var(--gl-edge); backdrop-filter: var(--gl-blur); -webkit-backdrop-filter: var(--gl-blur); }
-.lp-hero .proof span { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 14px; color: #a3a3a3; font-size: 12.5px; white-space: nowrap; }
-.lp-hero .proof span + span { border-left: 1px solid rgba(255,255,255,.16); }
-.lp-hero .proof b { color: #fff; font-size: 13.5px; font-weight: 800; }
-
-/* ---------- trust stack: four glass layers fold into one card as you scroll ---------- */
-.lp-stack { height: 230vh; height: 230svh; padding: 0 !important; --p: 0; }
-.lp-stack .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
-.lp-stack .wrap { display: grid; gap: 8px; width: 100%; }
-.lp-stack .copy { order: 2; }
-.lp-stack h2 { font-size: clamp(28px, 7.4vw, 48px); margin-bottom: 16px; }
-.lp-stack h2 .dim { color: #7a7a7a; }
-.lp-stack .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.lp-stack .checks li { display: flex; gap: 12px; align-items: flex-start; opacity: .3; transition: opacity .4s; }
-.lp-stack .checks li.on { opacity: 1; }
-.lp-stack .checks i { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid #4a4a4a; display: grid; place-items: center; transition: background .4s, border-color .4s; }
-.lp-stack .checks li.on i { background: #fff; border-color: #fff; }
-.lp-stack .checks li.on i::after { content: ""; width: 7px; height: 4px; border-left: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(-45deg) translate(1px, -1px); }
-.lp-stack .checks b { display: block; font-size: 15px; } .lp-stack .checks small { color: #9a9a9a; font-size: 13px; }
-.lp-stack .scene { order: 1; height: 42svh; min-height: 270px; display: grid; place-items: center; perspective: 1100px; }
-.lp-stack .rig { position: relative; width: min(310px, 80vw); aspect-ratio: 1.55; transform-style: preserve-3d; will-change: transform;
-  transform: rotateX(calc((1 - var(--p)) * 58deg)) rotateZ(calc((1 - var(--p)) * -34deg)) scale(calc(.84 + var(--p) * .16)); }
-.lp-stack .layer { position: absolute; inset: 0; border-radius: 22px; transform: translate3d(calc(var(--i) * (1 - var(--p)) * 9px), 0, calc(var(--i) * (1 - var(--p)) * 36px)); will-change: transform;
-  display: flex; align-items: flex-end; gap: 10px; padding: 14px 16px;
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 30px 60px -30px rgba(0,0,0,calc(.9 * (1 - var(--p)))); }
-/* once the card has formed, the layers under it fade so they don't show through the glass */
-.lp-stack .layer:not(.top) { opacity: clamp(0, calc((1 - var(--p)) * 6), 1); }
-.lp-stack .layer .seal { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #000; }
-.lp-stack .layer .seal svg { width: 15px; height: 15px; }
-.lp-stack .layer b { display: block; font-size: 13px; } .lp-stack .layer small { font-size: 11px; color: #a3a3a3; }
-.lp-stack .layer em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 11px; color: #7a7a7a; font-variant-numeric: tabular-nums; }
-.lp-stack .layer.base { background: rgba(255,255,255,.03); border-style: dashed; align-items: center; justify-content: center; }
-.lp-stack .layer.base span { font-weight: 800; letter-spacing: .3em; color: rgba(255,255,255,.2); font-size: 13px; }
-.lp-stack .layer.top { flex-direction: column; align-items: stretch; justify-content: space-between; padding: 16px;
-  background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%); border-color: rgba(255,255,255,.34);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.lp-stack .top .who { display: flex; gap: 10px; align-items: center; }
-.lp-stack .top .av { width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.14); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
-.lp-stack .top .who b { font-size: 14.5px; } .lp-stack .top .who small { font-size: 11.5px; }
-.lp-stack .top .held { margin-left: auto; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.16); }
-.lp-stack .top .amt small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #a3a3a3; }
-.lp-stack .top .amt b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.lp-stack .top .ok { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 12px; background: #fff; color: #000; }
-.lp-stack .top .seals { display: flex; gap: 3px; opacity: calc((var(--p) - .55) * 3); }
-.lp-stack .top .seals i { width: 16px; height: 16px; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center; }
-.lp-stack .top .seals svg { width: 10px; height: 10px; }
-@media (min-width: 901px) {
-  .lp-stack .wrap { grid-template-columns: 1fr 1.1fr; align-items: center; gap: 40px; }
-  .lp-stack .copy { order: 1; } .lp-stack .scene { order: 2; height: 70svh; }
-  .lp-stack .rig { width: 400px; transform: rotateX(calc((1 - var(--p)) * 58deg)) rotateZ(calc((1 - var(--p)) * -34deg)) scale(calc(.74 + var(--p) * .26)); }
-  .lp-stack .layer { transform: translate3d(calc(var(--i) * (1 - var(--p)) * 14px), 0, calc(var(--i) * (1 - var(--p)) * 52px)); }
-  .lp-stack .top .amt b { font-size: 34px; }
-  .lp-stack .checks { gap: 16px; } .lp-stack .checks b { font-size: 16.5px; }
-}
-
-/* phones: the hero fills the first screen; the stats pill spans the width */
-@media (max-width: 900px) {
-  .lp-hero { padding: 0 !important; }
-  .lp-hero .wrap > div { min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; padding: 28px 0 32px; }
-}
-@media (max-width: 560px) {
-  /* four stat columns, number above label, clear of the buttons */
-  .lp-hero .proof { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 36px; padding: 14px 0; border-radius: 18px; }
-  .lp-hero .proof span { flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; font-size: 11px; line-height: 1.2; text-align: center; white-space: normal; }
-  .lp-hero .proof b { font-size: 15px; }
-  .lp-stack .scene { margin-top: 24px; }
-}
-@media (prefers-reduced-motion: reduce) { .lp-stack { height: auto; } .lp-stack .stage { position: static; height: auto; padding: 64px 0; } }
-
-/* ---------- the first two sections each fill the screen (the hero, then the trust stack);
-   everything after them flows normally ---------- */
-.lp-hero { min-height: calc(100vh - 68px); min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; }
-.lp-hero > .wrap { width: 100%; }
-
 /* ---------- visitor tools: check a badge, price guide (same as the app's tabs) ---------- */
 .lp-tool .sub { margin-bottom: 22px; }
 .lp-tool h2 .dim { color: #8a8a8a; }
@@ -268,26 +183,77 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 .lp-rate .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: #8a8a8a; font-variant-numeric: tabular-nums; }
 .lp-fine { margin: 14px 0 0; font-size: 12px; line-height: 1.45; color: #7a7a7a; }
 
-/* ---------- motion: the hero rises in on load; the stack glides, fans, and the card
-   catches a sweep of light as it locks together. All of it stops under reduced motion. ---------- */
+/* ---------- the film: one building site, driven by scroll (js/film.js) ----------
+   A tall section with a sticky screen-high stage. The canvas draws the scene; captions sit
+   at the bottom on phones and on the left on wide screens. The app's landing_film.dart matches. */
+.lp > section.lp-film { padding: 0; height: 520vh; height: 520svh; margin-top: -68px; --paper: 0; }
+.lp-film .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #060606; }
+.lp-film canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* a soft shade under the captions so white text reads over the model; gone on the paper */
+.lp-film .stage::after { content: ""; position: absolute; inset: auto 0 0 0; height: 62%; pointer-events: none;
+  background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)); opacity: calc(1 - var(--paper)); }
+.lp-film .caps { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.lp-film .cap { position: absolute; left: 20px; right: 20px; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); max-width: 620px; color: #fff; pointer-events: auto; }
+.lp-film .cap:not(.hero) { pointer-events: none; }
+.lp-film .cap h1 { font-size: clamp(36px, 5.6vw, 66px); line-height: 1.02; letter-spacing: -.04em; margin: 0 0 18px; font-weight: 800; text-wrap: wrap; }
+.lp-film .cap h1 .accent { color: #9a9a9a; }
+.lp-film .cap h2 { font-size: clamp(30px, 4.4vw, 54px); line-height: 1.04; margin: 0 0 14px; text-wrap: wrap; }
+.lp-film .cap p { margin: 0; font-size: 16.5px; line-height: 1.55; color: #d2d2d2; max-width: 520px; }
+.lp-film .cap .eyebrow { color: #bdbdbd; }
+.lp-film .cap .cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+.lp-film .w { display: inline-block; will-change: opacity, transform; }
+.lp-film .hint { position: absolute; left: 50%; bottom: 18px; z-index: 1; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+@media (max-width: 900px) { .lp-film .hint { display: none; } }
+@media (max-width: 560px) {
+  .lp-film .cap { left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .lp-film .cap.hero .sub { font-size: 15px; }
+  .lp-film .cap .cta .btn { flex: 1 1 100%; }
+}
+@media (min-width: 901px) {
+  .lp-film .cap { top: 0; bottom: 0; left: 20px; display: flex; flex-direction: column; justify-content: center; max-width: 540px; }
+  .lp-film .stage::after { inset: 0 auto 0 0; width: 60%; height: auto; background: linear-gradient(to right, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+}
+
+/* ---------- one sentence that darkens word by word on paper ---------- */
+.lp > section.lp-say { padding: 0; height: 240vh; height: 240svh; background: #f4f4f2; }
+.lp-say .stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; }
+.lp-say .wrap { width: 100%; }
+.lp-say p { margin: 0; max-width: 1000px; font-size: clamp(30px, 5vw, 60px); line-height: 1.1; letter-spacing: -.035em; font-weight: 600; color: rgb(200,200,198); }
+
+/* ---------- four features, each with a drawing that draws itself in ---------- */
+.lp > section.lp-feats { padding: 24px 0 96px; background: #f4f4f2; color: #0b0b0c; }
+.lp-feats .feat { display: grid; grid-template-columns: 1fr 1.4fr; gap: 56px; align-items: center; padding: 56px 0; border-top: 1px solid rgba(0,0,0,.1); }
+.lp-feats .feat:first-child { border-top: 0; }
+.lp-feats .eyebrow { color: #6b6b6b; }
+.lp-feats h3 { margin: 0 0 12px; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.06; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
+.lp-feats p { margin: 0; font-size: 16px; line-height: 1.6; color: #4a4a4a; max-width: 440px; }
+.lp-feats .panel { aspect-ratio: 4 / 3; max-width: 100%; border-radius: 22px; overflow: hidden; background-color: #0b0b0c;
+  background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 24px 24px; }
+.lp-feats svg { display: block; width: 100%; height: 100%; }
+.lp-feats polyline { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lp-feats svg text { fill: #a3a3a3; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; }
+@media (max-width: 760px) {
+  .lp-feats .feat { grid-template-columns: 1fr; gap: 20px; padding: 36px 0; }
+  .lp > section.lp-feats { padding: 8px 0 56px; }
+}
+
+/* ---------- motion: the opening caption rises in on load; everything else follows the scroll.
+   Reduced motion: no rise-in, the film's opening frame with every caption in order, the
+   sentence dark and the drawings finished. ---------- */
 @keyframes lpUp { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes lpFade { from { opacity: 0; } to { opacity: 1; } }
 .lp-bg { animation: lpFade .9s ease-out both; }
-.lp-hero .wrap > div > * { animation: lpUp .7s cubic-bezier(.2,.8,.2,1) both; }
-.lp-hero .eyebrow { animation-delay: .05s !important; }
-.lp-hero h1 { animation-delay: .12s !important; }
-.lp-hero .sub { animation-delay: .22s !important; }
-.lp-hero .cta { animation-delay: .3s !important; }
-.lp-hero .proof { animation-delay: .38s !important; }
-.lp-stack .layer.top { overflow: hidden; box-shadow: 0 30px 70px -30px rgba(0,0,0,.9), 0 0 calc(var(--p) * 40px) calc(var(--p) * -6px) rgba(255,255,255,.18), inset 0 1px 0 rgba(255,255,255,.2); }
-.lp-stack .layer.top::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 45%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
-  transform: translateX(calc((var(--p) * 1.6 - .4) * 260%)) skewX(-18deg); opacity: clamp(0, calc((var(--p) - .5) * 3), .9); }
-@keyframes lpTick { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
-.lp-stack .checks li.on i { animation: lpTick .38s cubic-bezier(.2,.9,.3,1.3) both; }
-.lp-stack .checks li { transform: translateX(calc(var(--off, 0) * 1px)); transition: opacity .35s, transform .35s cubic-bezier(.2,.8,.2,1); }
-.lp-stack .checks li:not(.on) { --off: 8; }
+.lp-film .cap.hero > * { animation: lpUp .7s cubic-bezier(.2,.8,.2,1) both; }
+.lp-film .cap.hero .eyebrow { animation-delay: .05s; }
+.lp-film .cap.hero h1 { animation-delay: .12s; }
+.lp-film .cap.hero .sub { animation-delay: .22s; }
+.lp-film .cap.hero .cta { animation-delay: .3s; }
 @media (prefers-reduced-motion: reduce) {
-  .lp-bg, .lp-hero .wrap > div > *, .lp-stack .checks li.on i { animation: none !important; }
-  .lp-stack .checks li { transition: none; }
+  .lp-bg, .lp-film .cap.hero > * { animation: none !important; }
+  .lp > section.lp-film, .lp > section.lp-say { height: auto; }
+  .lp-film .stage { position: relative; height: auto; min-height: 100svh; padding: 96px 0 40px; }
+  .lp-film .caps { position: relative; inset: auto; display: grid; gap: 56px; }
+  .lp-film .cap, .lp-film .cap.hero { position: relative; inset: auto; left: auto; right: auto; bottom: auto; display: block; }
+  .lp-film .stage::after, .lp-film .hint { display: none; }
+  .lp-say .stage { position: static; height: auto; padding: 96px 0; }
 }

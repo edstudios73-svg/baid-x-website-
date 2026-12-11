@@ -140,18 +140,47 @@ test("visitor tools on the landing: check a badge and the price guide, from the 
   assert.match(land, /const MIN_SAMPLES = 3/); assert.match(land, /r >= m0 \/ 3 && r <= m0 \* 3/);
   assert.match(land, /setTimeout\(\(\) => \{ if \(!loaded\) renderRates\(\); \}, 8000\)/);
   assert.match(html, /id="lpMenuBtn"[^>]*aria-expanded="false" aria-controls="lpMenu"/); assert.match(html, /id="lpMenu" hidden/);
-  assert.match(html, /EXAMPLE  &#183;  JOB #BX-10482/); assert.match(html, /Example &middot; Electrician/);
+  assert.match(html, /EXAMPLE  &#183;  JOB #BX-10482/);
   new Function(land);
 });
 
-test("website opens straight on the landing: no splash; the stack glides and the hero rises in", () => {
+test("website opens straight on the landing: no splash; the opening caption rises in", () => {
   const html = read("index.html"), app = read("js/app.js"), land = read("js/landing.js"), css = read("css/landing.css");
   assert.doesNotMatch(html, /id="splash"/); assert.doesNotMatch(app, /runSplash/);
   assert.match(app, /sb-\.\+-auth-token/, "visitors are routed before the account check");
-  assert.match(land, /shown \+= \(goal - shown\) \* 0\.2/);
-  assert.match(css, /\.lp-stack \{ height: 230vh; height: 230svh;/);
-  assert.match(css, /@keyframes lpUp/); assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.lp-bg, \.lp-hero/);
+  assert.doesNotMatch(html, /id="lpStack"/); assert.doesNotMatch(land, /lpStack/);
+  assert.match(css, /@keyframes lpUp/); assert.match(css, /\.lp-film \.cap\.hero > \* \{ animation: lpUp/);
   new Function(land); new Function(app);
+});
+
+test("landing film: one scroll-driven scene, captions, sentence and drawn panels, same timing as the app", () => {
+  const html = read("index.html"), film = read("js/film.js"), data = read("js/film-data.js"), css = read("css/landing.css");
+  let dart = ""; try { dart = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* the app repo is not always next to this one */ }
+  // markup: the film, four captions (the first is the opening screen with both buttons), the sentence, four panels
+  assert.match(html, /<section class="lp-film" id="lpFilm"/); assert.equal((html.match(/data-cap[ >]/g) || []).length, 4);
+  assert.match(html, /class="cap hero" data-cap>[\s\S]*?data-action="join"[\s\S]*?data-action="signin"/);
+  assert.match(html, /<section class="lp-say" id="lpSay"/); assert.equal((html.match(/data-feat="\d"/g) || []).length, 4);
+  assert.ok(html.indexOf('src="js/film-data.js"') < html.indexOf('src="js/film.js"') && html.indexOf('src="js/film.js"') < html.indexOf('src="js/landing.js"'));
+  // generated data has the model, the plan and four drawings
+  const sandbox = { window: {} }; new Function("window", data)(sandbox.window);
+  const D = sandbox.window.BX_FILM;
+  assert.ok(D.edges.length > 500 && D.faces.length > 100 && D.plan.length > 50); assert.equal(D.drawings.length, 4);
+  D.edges.forEach((e) => assert.equal(e.length, 6)); D.faces.forEach((q) => assert.equal(q.length, 12));
+  // timing: camera keys, mixes and caption windows
+  assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 20, 22, 4\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
+  assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\]\]/);
+  assert.match(film, /shown \+= \(goal - shown\) \* 0\.18/);
+  if (dart) {
+    assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
+  }
+  // heights and reduced motion
+  assert.match(css, /section\.lp-film \{ padding: 0; height: 520vh; height: 520svh;/);
+  assert.match(css, /section\.lp-say \{ padding: 0; height: 240vh; height: 240svh;/);
+  assert.match(film, /prefers-reduced-motion: reduce/); assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.lp-bg, \.lp-film \.cap\.hero > \*/);
+  // colours: black, white and greys only
+  const hexes = (film + css.slice(css.indexOf("the film:"))).match(/#[0-9a-f]{6}\b/gi) || [];
+  hexes.forEach((h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 6, `${h} is a grey`); });
+  new Function(film);
 });
 
 test("BAID Bot: floating on the landing for visitors, answers from the baid-bot function, text escaped, no secrets in the page", () => {
