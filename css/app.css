@@ -212,6 +212,8 @@ img { max-width: 100%; display: block; }
 .acc-card.check { border: 1px solid var(--line); margin-top: 6px; }
 .pill-n { background: rgba(255,255,255,.16); color: var(--amber); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
 .acc-group { background: var(--card); border-radius: 16px; padding: 4px 0; margin: 10px 0; }
+.acc-label { margin: 18px 4px 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.acc-label + .acc-group { margin-top: 8px; }
 .acc-group .acc-row { background: none; border-radius: 0; margin: 0; padding: 11px 14px; }
 .acc-group .acc-row + .acc-row { border-top: 1px solid var(--line); }
 .acc-row.danger b { color: #ff7a6b; } .acc-row.danger .ic { background: none; color: #ff7a6b; }
@@ -511,3 +513,12 @@ body.sx-open { overflow: hidden; }
 
 /* job posts: actions on their own line so the title keeps its width */
 .row.jobrow { flex-wrap: wrap; }
+
+/* edit profile sections */
+.fs-why { margin: -4px 0 12px; }
+.fs-more summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.fs-more summary::-webkit-details-marker { display: none; }
+.fs-more summary::after { content: "+"; font-size: 20px; color: var(--muted); }
+.fs-more[open] summary::after { content: "\2212"; }
+.fs-more summary h3 { margin: 0; }
+.fs-more[open] summary { margin-bottom: 10px; }

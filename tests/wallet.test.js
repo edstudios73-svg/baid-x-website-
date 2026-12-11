@@ -79,5 +79,5 @@ test("billing UI: job boosts name one of your open jobs; profile boosts are your
 test("routes/menus: clients and companies can open the wallet; every role's route list is explicit", () => {
   const c = fs.readFileSync(require.resolve("../js/common.js"), "utf8"), a = fs.readFileSync(require.resolve("../js/app.js"), "utf8");
   assert.ok(/"individual-employer": \["discover", "hires", "post-job", "wallet"[^\]]*\]/.test(c));
-  assert.ok(a.includes('["Wallet", "Add money and pay for work.", "wallet"]') && a.includes('["Wallet", "Add money, earnings and withdrawals.", "wallet"]'));
+  assert.ok(a.includes('over("wallet", null, "Add money and pay for work.")') && a.includes('over("wallet", null, "Add money, earnings and withdrawals.")') && /company: \[\[[^\n]*"Money", \[over\("wallet"/.test(a));
 });

@@ -64,26 +64,51 @@
   };
   const PHOTO = { worker: ["profile_photo_url", "portfolios", "Profile photo"], "project-manager": ["profile_photo_url", "portfolios", "Profile photo"], "individual-employer": ["profile_photo_url", "portfolios", "Profile photo"], company: ["company_logo_url", "company-logos", "Company logo"], business: ["logo_url", "logos", "Business logo"] };
 
+  // Edit profile comes in short sections, each with one line saying why it matters (the app asks the same things step by step).
+  const SECTIONS = [
+    ["about", "About", "What people see first."],
+    ["work", "Your work", "Helps the right people pick you."],
+    ["place", "Where you work", "People nearby find you first."],
+    ["contact", "Contact", "How people and BAID X reach you."],
+    ["pay", "Getting paid", "Where your withdrawals go. Every withdrawal needs your password."],
+    ["more", "More details (optional)", "Extra details you can add any time."],
+  ];
+  const SECTION_OF = {
+    full_name: "about", company_name: "about", business_name: "about", short_bio: "about", company_overview: "about",
+    region: "place", city_town: "place", specific_area: "place", willing_to_travel_km: "place", physical_address: "place", service_areas: "place",
+    email: "contact", contact_person_name: "contact", contact_person_title: "contact", contact_email: "contact", website_url: "contact", emergency_contact_name: "contact", emergency_contact_phone: "contact",
+    payout_method: "pay", payout_account: "pay", payout_account_name: "pay",
+    languages_spoken: "more", highest_qualification: "more", certification_body: "more", certification_number: "more",
+  };
+  const HINTS = { daily_rate_ghs: "What you charge per day. You can change it any time.", willing_to_travel_km: "How far you will go for a job.", payout_account: "The mobile money number that receives your money.", languages_spoken: "Separate with commas, for example English, Twi.", specialization_tags: "Separate with commas.", service_areas: "Towns you deliver to, separated by commas.", emergency_contact_phone: "Only BAID X sees this." };
+  const LABELS = { "Languages (comma separated)": "Languages you speak", "Specialties (comma separated)": "Other specialties", "Service areas (comma separated)": "Service areas", "Payout network": "Mobile money network", "Payout number": "Mobile money number", "Payout account name": "Name on the account" };
+
   async function editProfileView(c) {
     const { head } = U(), p = c.profile, fields = FIELDS[c.role], [pcol, , plabel] = PHOTO[c.role];
     const cats = JOB_CATS.map((j) => [j.id, j.name]);
     const field = ([col, label, kind, x = {}]) => {
-      const v = p[col];
-      if (kind === "text") return fld(label, inp(col, { val: v }));
+      const v = p[col], hint = HINTS[col];
+      label = LABELS[label] || label;
+      if (kind === "text") return fld(label, inp(col, { val: v }), hint);
       // nobody gets an email at sign-up: members type their own here
       if (kind === "email") return fld(label, inp(col, { type: "email", val: window.BX.isPlaceholderEmail(v) ? "" : v, ph: "name@example.com" }));
-      if (kind === "area") return fld(label, area(col, { val: v, ph: x.ph, max: x.max }));
-      if (kind === "number") return fld(label, inp(col, { type: "number", val: v, min: 0, step: "any" }));
-      if (kind === "select") return fld(label, sel(col, x.opts, v));
-      if (kind === "jobcat") return fld(label, sel(col, [["", "Choose a trade"], ...cats], v));
-      if (kind === "list") return fld(label, inp(col, { val: (v || []).join(", ") }));
+      if (kind === "area") return fld(label, area(col, { val: v, ph: x.ph, max: x.max }), hint);
+      if (kind === "number") return fld(label, inp(col, { type: "number", val: v, min: 0, step: "any" }), hint);
+      if (kind === "select") return fld(label, sel(col, x.opts, v), hint);
+      if (kind === "jobcat") return fld(label, sel(col, [["", "Choose a trade"], ...cats], v), hint);
+      if (kind === "list") return fld(label, inp(col, { val: (v || []).join(", ") }), hint);
       if (kind === "bool") return chk(col, label, !!v);
       return "";
     };
     return head("Edit profile") + `<form class="pform" data-fx-form="edit-profile" autocomplete="off">
       <div class="fs"><h3>${esc(plabel)}</h3><div class="photo-row"><span class="av lg" ${p[pcol] ? `style="background-image:url('${esc(p[pcol])}')"` : ""}>${p[pcol] ? "" : esc(initials(p[ROLES[c.role].nameKey]))}</span><label class="btn-dark sm filebtn">Choose photo<input type="file" name="photo" accept="image/*" hidden /></label></div></div>
       <div class="fs"><h3>Cover image</h3><div class="cover-prev" id="coverPrev" ${p.cover_url ? `style="background-image:url('${esc(p.cover_url)}')"` : ""}>${p.cover_url ? "" : "No cover image yet"}</div><label class="btn-dark sm filebtn">Choose cover image<input type="file" name="cover" accept="image/*" hidden onchange="var f=this.files[0];if(f){var b=document.getElementById('coverPrev');b.style.backgroundImage='url('+URL.createObjectURL(f)+')';b.textContent='';}" /></label><p class="cap2">Shown at the top of your card in Discover and on your public profile. Wide photos work best.</p></div>
-      <div class="fs"><h3>Details</h3>${fields.map(field).join("")}</div>
+      ${SECTIONS.map(([key, title, why]) => {
+        const mine = fields.filter((f) => (SECTION_OF[f[0]] || "work") === key);
+        if (!mine.length) return "";
+        const body = `<p class="cap2 fs-why">${esc(why)}</p>${mine.map(field).join("")}`;
+        return key === "more" ? `<details class="fs fs-more"><summary><h3>${esc(title)}</h3></summary>${body}</details>` : `<div class="fs" data-sec="${key}"><h3>${esc(title)}</h3>${body}</div>`;
+      }).join("")}
       <p class="cap2">Your phone number and verification status are changed elsewhere. Verification can only be decided by BAID X.</p>
       <button class="btn-light" type="submit" style="width:100%">Save changes</button></form>`;
   }

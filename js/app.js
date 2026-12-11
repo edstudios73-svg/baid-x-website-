@@ -264,15 +264,30 @@
     $("#filterDot").hidden = !(state.f.type !== "all" || state.f.cat || state.f.region);
 
     const row = (t, d, to, fx) => `<button class="acc-row" ${fx ? `data-fx="${fx}"` : to ? `data-go="${to}"` : "data-soon"}><span class="tx"><b>${esc(t)}</b><small>${esc(d)}</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
-    const orgRow = ["Organizations", "Teams, people, roles and access.", "orgs"], billRow = ["Plans & billing", "Your plan, payments and receipts.", "billing"];
-    const menus = {
-      worker: [["Edit profile", "Update profile details.", "edit-profile"], ["Wallet", "Earnings, balance and withdrawals.", "wallet"], ["Materials", "Building materials from suppliers.", "materials"], ["Equipment", "Rent or buy machines and tools.", "equipment"], ["Career growth", "Experience, level and certifications.", "growth"], ["Portfolio", "Add completed works with images and descriptions.", "portfolio"], ["Certifications", "Upload trade certificates and licences.", "certs"], ["Verification documents", "Verify your identity.", "verification"]],
-      company: [["Edit company profile", "Update company details.", "edit-profile"], ["Wallet", "Add money, earnings and withdrawals.", "wallet"], ["Payments", "Worker payments and records.", "payments"], ["Equipment", "Find and request equipment.", "equipment"], ["Materials", "Find and compare materials.", "materials"], ["My orders", "Track what you have ordered.", "orders"], ["Job posts", "Post jobs and manage applicants.", "hires"], ["Team & join code", "Link a project manager to your company.", "team-link"], ["Verification documents", "Verify your company.", "verification"]],
-      "project-manager": [["Edit profile", "Update profile details.", "edit-profile"], ["Wallet", "Earnings, balance and withdrawals.", "wallet"], ["Materials", "Building materials from suppliers.", "materials"], ["Equipment", "Rent or buy machines and tools.", "equipment"], ["Past projects", "Show projects you have delivered.", "portfolio"], ["Certifications", "Add your project management certificates.", "certs"], ["Link a company", "Join a company with its code.", "team-link"], ["Verification documents", "Verify your identity.", "verification"]],
-      business: [["Edit business profile", "Update business details.", "edit-profile"], ["Wallet", "Earnings, balance and withdrawals.", "wallet"], ["Orders", "Orders from buyers, paid through escrow.", "orders"], ["Catalog", "Manage products and equipment.", "catalog"], ["Portfolio", "Show your products and past supply.", "portfolio"], ["Verification documents", "Verify your business.", "verification"]],
-      "individual-employer": [["Edit profile", "Update profile details.", "edit-profile"], ["Wallet", "Add money and pay for work.", "wallet"], ["Post a job", "Hire a professional for your home.", "post-job"], ["Job posts", "Post jobs and see who applied.", "hires"], ["Equipment", "Rent or buy equipment from suppliers.", "equipment"], ["Materials", "Buy materials from suppliers.", "materials"], ["My orders", "Track what you have ordered.", "orders"], ["Verification documents", "Verify your identity.", "verification"]],
+    // The menu comes in short groups so each account type finds things quickly (same groups as the app).
+    const I = {
+      edit: ["Edit profile", "Your name, photo and details.", "edit-profile"],
+      verify: ["Verification documents", "Verify your identity.", "verification"],
+      portfolio: ["Portfolio", "Photos of work you have finished.", "portfolio"],
+      certs: ["Certifications", "Trade certificates and licences.", "certs"],
+      growth: ["Career growth", "Experience, level and certifications.", "growth"],
+      wallet: ["Wallet", "Balance, earnings and withdrawals.", "wallet"],
+      billing: ["Plans & billing", "Your plan, payments and receipts.", "billing"],
+      orgs: ["Organizations", "Teams, people, roles and access.", "orgs"],
+      materials: ["Materials", "Building materials from suppliers.", "materials"],
+      equipment: ["Equipment", "Rent or buy machines and tools.", "equipment"],
+      orders: ["My orders", "Track what you have ordered.", "orders"],
+      jobs: ["Job posts", "Your jobs and who applied.", "hires"],
     };
-    $("#accMenu").innerHTML = [billRow, orgRow, ...menus[me.role]].map(([t, d, to]) => row(t, d, to)).join("");
+    const over = (k, t, d) => [t || I[k][0], d || I[k][1], I[k][2]];
+    const groups = {
+      worker: [["Your profile", [I.edit, I.portfolio, I.certs, I.growth, I.verify]], ["Money", [I.wallet, I.billing]], ["Marketplace", [I.materials, I.equipment]], ["Teams", [I.orgs]]],
+      company: [["Your profile", [over("edit", "Edit company profile", "Company name, logo and details."), over("verify", null, "Verify your company.")]], ["Work", [over("jobs", null, "Post jobs and manage applicants."), ["Team & join code", "Link a project manager to your company.", "team-link"], I.orgs]], ["Money", [over("wallet", null, "Add money, earnings and withdrawals."), ["Payments", "Worker payments and records.", "payments"], I.billing]], ["Marketplace", [I.materials, I.equipment, I.orders]]],
+      "project-manager": [["Your profile", [I.edit, over("portfolio", "Past projects", "Projects you have delivered."), over("certs", null, "Project management certificates."), I.verify]], ["Work", [["Link a company", "Join a company with its code.", "team-link"], I.orgs]], ["Money", [I.wallet, I.billing]], ["Marketplace", [I.materials, I.equipment]]],
+      business: [["Your profile", [over("edit", "Edit business profile", "Business name, logo and details."), over("portfolio", null, "Your products and past supply."), over("verify", null, "Verify your business.")]], ["Sales", [["Catalog", "Your products and equipment for sale or rent.", "catalog"], ["Orders", "Orders from buyers, paid through escrow.", "orders"]]], ["Money", [I.wallet, I.billing]], ["Teams", [I.orgs]]],
+      "individual-employer": [["Your profile", [I.edit, I.verify]], ["Hiring", [["Post a job", "Hire a professional for your home.", "post-job"], I.jobs]], ["Money", [over("wallet", null, "Add money and pay for work."), I.billing]], ["Marketplace", [I.materials, I.equipment, I.orders]], ["Teams", [I.orgs]]],
+    };
+    $("#accMenu").innerHTML = groups[me.role].map(([h, items]) => `<p class="acc-label">${esc(h)}</p><div class="acc-group">${items.map(([t, d, to]) => row(t, d, to)).join("")}</div>`).join("");
     $("#accAccount").innerHTML = [row("Add email", "Verify the email address for this account.", null, "add-email"), row("Change phone", "Update the mobile number linked to this account.", null, "change-phone"), row("Switch account", "Use another account on this device.", null, "switch-account"), row("Change password", "Set a new password for sign-in.", null, "change-password")].join("");
     $("#accInfo").innerHTML = [row("User guide", "How to use BAID X, step by step, for every role.", null, "open-docs"), row("Help center", "Guides and support articles.", "info/help"), row("Terms of service", "Read our service terms.", null, "open-terms"), row("Privacy policy", "Read how we handle your information.", null, "open-privacy"), row("Contact us", "info@baidencreatives.org · +233 20 607 1106", null, "open-contact"), row("About BAID X", "An organization under Baiden Creatives.", null, "open-about")].join("");
   }
