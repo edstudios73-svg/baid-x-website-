@@ -158,7 +158,7 @@ test("landing film: scan, exploded glass floors and the plan, captions, then How
   const html = read("index.html"), film = read("js/film.js"), data = read("js/film-data.js"), css = read("css/landing.css");
   let dart = ""; try { dart = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* the app repo is not always next to this one */ }
   // markup: the film, four captions (the first is the opening screen with both buttons), the sentence, four panels
-  assert.match(html, /<section class="lp-film" id="lpFilm"/); assert.equal((html.match(/data-cap[ >]/g) || []).length, 4);
+  assert.match(html, /<section class="lp-film" id="lpFilm"/); 
   assert.match(html, /class="cap hero" data-cap>[\s\S]*?data-action="join"[\s\S]*?data-action="signin"/);
   assert.doesNotMatch(html, /id="lpSay"/, "no white sentence section"); assert.doesNotMatch(html, /data-feat=|class="lp-feats"|id="lp-check"|id="lp-rates"/, "the owner removed the cards, the badge check and the price guide");
   assert.ok(html.indexOf('id="lpFilm"') < html.indexOf('id="lp-how"'), "How it works follows the film");
@@ -170,12 +170,17 @@ test("landing film: scan, exploded glass floors and the plan, captions, then How
   D.edges.forEach((e) => assert.equal(e.length, 6)); D.faces.forEach((q) => assert.equal(q.length, 12));
   // timing: camera keys, mixes and caption windows
   assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 22, 31, 7\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
-  assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\]\]/);
+  assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\], \[0\.9, 1\.08\]\]/);
+  assert.equal((html.match(/data-cap[ >]/g) || []).length, 5, "the plan gets its own caption"); assert.match(html, /Start free, in a minute\./);
+  // How it works, Who it's for and Questions come in as they reach the screen, with the console's profile icons
+  for (const id of ["lp-how", "lp-for", "lp-faq"]) assert.match(html, new RegExp(`id="${id}"[^>]*data-reveal`));
+  assert.equal((html.match(/<i class="ic"/g) || []).length, 8, "three step icons and five role icons");
+  assert.match(read("js/landing.js"), /new IntersectionObserver[\s\S]*?classList\.add\("in"\)/); assert.match(css, /\[data-reveal\]\.in \.lp-steps li/);
   assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
   assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
   assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);
   if (dart) {
-    assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); assert.match(dart, /\[0\.5, -6, 22, 31, 7\.5, 6\]/); assert.match(dart, /const double _kLift = 2\.6;/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
+    assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); assert.match(dart, /\[0\.5, -6, 22, 31, 7\.5, 6\]/); assert.match(dart, /const double _kLift = 2\.6;/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88", "0\\.9, 1\\.08"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
   }
   // heights and reduced motion
   assert.match(css, /section\.lp-film \{ padding: 0; height: 360vh; height: 360svh;/);

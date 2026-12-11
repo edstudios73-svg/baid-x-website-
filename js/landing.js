@@ -104,4 +104,19 @@
   addEventListener("baidx:directory", (e) => { loaded = true; people = e.detail; renderCheck(); renderRates(); });
   // a slow network should not leave the price guide loading for ever
   setTimeout(() => { if (!loaded) renderRates(); }, 8000);
+
+  /* The sections after the film come in as they reach the screen: the heading word by word,
+     then the cards one after another (css/landing.css). Reduced motion shows them at once. */
+  const reveal = [...root.querySelectorAll("[data-reveal]")];
+  reveal.forEach((sec) => {
+    sec.querySelectorAll("h2[data-words]").forEach((h) => {
+      h.innerHTML = h.textContent.trim().split(/\s+/).map((w, i) => `<span class="w" style="--w:${i}">${esc(w)}</span>`).join(" ");
+    });
+    sec.querySelectorAll(".lp-faq details").forEach((d, i) => d.style.setProperty("--i", i));
+  });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) reveal.forEach((sec) => sec.classList.add("in"));
+  else {
+    const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { threshold: 0.15 });
+    reveal.forEach((sec) => io.observe(sec));
+  }
 })();

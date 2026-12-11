@@ -29,8 +29,9 @@
     explode: smooth(0.38, 0.54, t) * (1 - smooth(0.62, 0.78, t)),
     plan: smooth(0.78, 0.92, t),
   });
-  // Captions: [in, out]; the first is the opening screen and is shown on load.
-  const CAPS = [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88]];
+  // Captions: [in, out]; the first is the opening screen and is shown on load, the last
+  // stays on over the finished plan.
+  const CAPS = [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88], [0.9, 1.08]];
 
   const camera = (t) => {
     let i = 0;

@@ -93,6 +93,7 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
   .lp .wrap { padding: 0 16px; }
   .lp h2 { margin-bottom: 20px; }
   .lp-steps { gap: 10px; } .lp-steps li { padding: 16px 18px; border-radius: 18px; }
+  .lp .lp-steps::before { left: 40px; top: 38px; bottom: 38px; }
   .lp-steps h3 { margin: 6px 0 4px; font-size: 16px; } .lp-steps p { font-size: 13.5px; }
   .lp-roles { gap: 8px; } .lp-roles a { padding: 14px 16px; border-radius: 16px; }
   .lp-roles b { font-size: 15px; margin-bottom: 2px; } .lp-roles small { font-size: 13px; }
@@ -230,4 +231,30 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
   .lp-film .caps { position: relative; inset: auto; display: grid; gap: 56px; }
   .lp-film .cap, .lp-film .cap.hero { position: relative; inset: auto; left: auto; right: auto; bottom: auto; display: block; }
   .lp-film .stage::after, .lp-film .hint { display: none; }
+}
+
+/* ---------- the sections after the film come in as they reach the screen (js/landing.js adds
+   .in): the heading word by word, then the cards one after another, all inside half a second.
+   Icons are the ones the members' console uses for each profile type. ---------- */
+.lp-steps li, .lp-roles a { position: relative; }
+.lp .ic { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.lp .ic svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.lp-steps .ic { margin-bottom: 14px; }
+.lp-roles a { display: flex; gap: 14px; align-items: flex-start; }
+.lp-roles a span { min-width: 0; }
+/* the line that runs through the three steps */
+.lp-steps { position: relative; }
+.lp-steps::before { content: ""; position: absolute; left: 46px; top: 46px; bottom: 46px; width: 1px; background: linear-gradient(#fff, rgba(255,255,255,.15)); transform-origin: top; transform: scaleY(0); transition: transform .45s cubic-bezier(.2,.8,.2,1) .3s; z-index: 0; }
+.lp-steps li { z-index: 1; }
+[data-reveal].in .lp-steps::before { transform: none; }
+@media (min-width: 761px) { .lp-steps::before { left: 46px; right: 46px; top: 46px; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, #fff, rgba(255,255,255,.15)); transform-origin: left; transform: scaleX(0); } }
+[data-reveal] h2 .w { display: inline-block; opacity: 0; transform: translateY(12px); transition: opacity .22s ease-out, transform .22s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--w, 0) * 45ms); }
+[data-reveal].in h2 .w { opacity: 1; transform: none; }
+[data-reveal] .lp-steps li, [data-reveal] .lp-roles a, [data-reveal] .lp-faq details { opacity: 0; transform: translateY(18px) scale(.98); transition: opacity .25s ease-out, transform .3s cubic-bezier(.2,.8,.2,1), border-color .2s, background .2s; transition-delay: calc(80ms + var(--i, 0) * 60ms); }
+[data-reveal].in .lp-steps li, [data-reveal].in .lp-roles a, [data-reveal].in .lp-faq details { opacity: 1; transform: none; }
+[data-reveal] .ic { transform: scale(.6); opacity: 0; transition: transform .3s cubic-bezier(.3,1.5,.5,1), opacity .2s; transition-delay: calc(160ms + var(--i, 0) * 60ms); }
+[data-reveal].in .ic { transform: none; opacity: 1; }
+.lp-roles a:hover .ic { background: #fff; } .lp-roles a:hover .ic svg { stroke: #000; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] h2 .w, [data-reveal] .lp-steps li, [data-reveal] .lp-roles a, [data-reveal] .lp-faq details, [data-reveal] .ic, .lp-steps::before { opacity: 1; transform: none; transition: none; }
 }
