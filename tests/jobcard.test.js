@@ -250,6 +250,9 @@ test("app on the web: a quiet loading board in the page, then the app's own spla
   assert.ok(idx.indexOf('src="js/film.js"') < idx.indexOf('src="js/vendor/supabase.js"'), "the film loads before the sign-in library");
   assert.match(read("css/landing.css"), /\.lp-film \.cap:not\(\.hero\) \{ pointer-events: none; opacity: 0; \}/, "later captions start hidden");
   assert.match(read("css/landing.css"), /\.lp-film canvas\.on \{ opacity: 1; \}/, "the scene fades in");
+  assert.match(read("css/landing.css"), /\.lp-film \.cap h1 \.accent \{ color: #fff; \}/, "the hero headline is one colour");
+  let film = ""; try { film = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* app repo not next to this one */ }
+  if (film) assert.doesNotMatch(film, /Pay only when the work is done\.',\s*style/, "the app's headline is one colour too");
 });
 
 test("www.baid-x.com: old host redirects except /api/, contact page, Baiden Creatives named, fees stated", () => {
