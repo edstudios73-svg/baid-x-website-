@@ -33,7 +33,7 @@ test("routes: paths match with or without a trailing slash; the phone route pass
   assert.equal(match("/api/auth/phone/start/x"), null);
   assert.equal(match("/api/nope"), null);
   const raw = routes.filter((r) => r.rawBody).map((r) => r.path).sort();
-  assert.deepEqual(raw, ["/api/paystack-webhook", "/api/webhooks/sasusync"], "signed webhooks read the exact bytes");
+  assert.deepEqual(raw, ["/api/paystack-webhook", "/api/webhooks/zend"], "signed webhooks read the exact bytes");
 });
 
 test("adapter: JSON body is parsed, status/json/setHeader come back as a Response with the API headers", async () => {

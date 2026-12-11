@@ -36,8 +36,7 @@ Vercel keeps serving the site until the last step.
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `PAYSTACK_SECRET_KEY`
    - `CRON_SECRET`
-   - `SASUSYNC_API_KEY`, `SASUSYNC_WEBHOOK_SECRET`, `SASUSYNC_BASE_URL`, `SASUSYNC_MODE`, `SASUSYNC_SENDER_ID`, `SASUSYNC_SENDER_APPROVED`, `SASUSYNC_PHONE_AUTH`
-   - `ZEND_*` and `MESSAGING_*` once the Zend switch is live
+   - Zend messaging: `ZEND_API_KEY` and `ZEND_WEBHOOK_SECRET` (Secret); `ZEND_EMAIL_FROM` = `Baiden Creatives <hello@baid-x.com>`; `MESSAGING_PHONE_AUTH` = `true`; `MESSAGING_LIVE` = `true` once ready to send; `ZEND_SENDER_ID` = `BAID X` only after Zend approves it. SasuSync is no longer used.
    - `ANTHROPIC_API_KEY` only if it is used here (BAID Bot's key lives in Supabase)
 
    Copy the values from where you keep them, or create new ones. Vercel won't show "Sensitive" values again.
@@ -53,7 +52,7 @@ Vercel keeps serving the site until the last step.
    - Worker → Settings → Domains & Routes → Add → Custom domain → `www.baid-x.com`. Cloudflare replaces the Vercel DNS record for www.
    - Rules → Redirect Rules → new rule: hostname equals `baid-x.com` → `https://www.baid-x.com${path}`, 301, keep the query string.
    - Paystack dashboard → webhook URL stays `https://www.baid-x.com/api/paystack-webhook`. Nothing changes.
-   - SasuSync or Zend webhook URLs stay on `www.baid-x.com`. Nothing changes.
+   - Zend webhook URL: `https://www.baid-x.com/api/webhooks/zend`.
 
 6. **Rollback if anything is wrong.**
    Remove the custom domain from the Worker, then point `www` back at Vercel (CNAME `cname.vercel-dns.com`). Vercel still has the last deployment.

@@ -9,11 +9,11 @@ const routes = [
   r("/api/paystack-sweep", require("../api/paystack-sweep.js")),
   r("/api/paystack-webhook", require("../api/paystack-webhook.js")),
   r("/api/push", require("../api/push.js")),
-  r("/api/sasusync-admin", require("../api/sasusync-admin.js")),
+  r("/api/messaging-admin", require("../api/messaging-admin.js")),
   r("/api/sms-notify", require("../api/sms-notify.js")),
   r("/api/sms-scheduler", require("../api/sms-scheduler.js")),
   r("/api/wallet-withdraw", require("../api/wallet-withdraw.js")),
-  r("/api/webhooks/sasusync", require("../api/webhooks/sasusync.js")),
+  r("/api/webhooks/zend", require("../api/webhooks/zend.js")),
   r("/api/auth/phone/[op]", require("../api/auth/phone/[op].js"), { pattern: /^\/api\/auth\/phone\/([^/]+)$/, params: ["op"] }),
 ];
 
