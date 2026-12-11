@@ -11,7 +11,8 @@ const cfg = () => ({
   live: on(process.env.MESSAGING_LIVE),
   // the old name keeps phone sign-in on while the owner moves settings over
   phoneAuth: on(process.env.MESSAGING_PHONE_AUTH) || on(process.env.SASUSYNC_PHONE_AUTH),
-  otpChannel: String(process.env.ZEND_OTP_CHANNEL || "sms").toLowerCase() === "whatsapp" ? "whatsapp" : "sms",
+  // sign-in codes: "both" (default) sends by SMS and WhatsApp together; "sms" or "whatsapp" sends on that one only
+  otpChannels: ({ sms: ["sms"], whatsapp: ["whatsapp"] })[String(process.env.ZEND_OTP_CHANNEL || "both").toLowerCase()] || ["sms", "whatsapp"],
   emailFrom: process.env.ZEND_EMAIL_FROM || "", // e.g. "BAID X <hello@baid-x.com>", on a domain verified in Zend
   wa: { // approved WhatsApp template ids; each takes the variables named below
     announce: process.env.ZEND_WA_TEMPLATE_ANNOUNCE || "", // {{message}}

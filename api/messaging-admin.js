@@ -11,7 +11,7 @@ const { validateTemplate } = require("./_lib/messaging/templates");
 const { normalizeGhanaPhone } = require("./_lib/messaging/phone");
 
 const maskEmail = (e) => String(e).replace(/^(.).*(@.*)$/, "$1***$2");
-const settings = () => ({ configured: configured(), live: liveAllowed(), sender_id: cfg().sender || null, phone_auth: cfg().phoneAuth, otp_channel: cfg().otpChannel,
+const settings = () => ({ configured: configured(), live: liveAllowed(), sender_id: cfg().sender || null, phone_auth: cfg().phoneAuth, otp_channel: cfg().otpChannels.join(" + "),
   whatsapp: { announce: !!cfg().wa.announce, notify: !!cfg().wa.notify }, email_from: cfg().emailFrom || null, email_ready: emailReady(), webhook_secret: !!process.env.ZEND_WEBHOOK_SECRET });
 
 module.exports = async (req, res) => {

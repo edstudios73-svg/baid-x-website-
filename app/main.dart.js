@@ -40303,7 +40303,7 @@ $S:4}
 A.bfM.prototype={
 $1(a){var s=A.fa().b
 s=s==null?null:s.canvasKitBaseUrl
-return(s==null?"https://www.gstatic.com/flutter-canvaskit/692136cb6582dbfc5af3fb33c2515a069f2f66d0/":s)+a},
+return(s==null?"https://www.gstatic.com/flutter-canvaskit/06a2e2a110089dff50fe635cffd2a61e1b24fbcd/":s)+a},
 $S:32}
 A.a1Z.prototype={
 gv(a){var s=this.a
@@ -62859,7 +62859,7 @@ case 4:g=j.fy
 s=(A.Gs(g.a.a)==null?"Enter a valid Ghana mobile number.":i)==null
 r=j.w
 r===$&&A.b()
-r=r==="reset"?"Enter the number on your account. We'll text you a code.":"A verification code will be sent to this number."
+r=r==="reset"?"We'll send a code by SMS and WhatsApp to the number on your account.":"We'll send a code to this number by SMS and WhatsApp."
 q=t.p
 g=A.a([new A.Uc(g,!0,s,B.avr),j.Ab()],q)
 p=j.as
@@ -62877,7 +62877,7 @@ k=l||j.as?i:j.ga5T()
 m=l?"Resend code in "+m+"s":"Resend code"
 B.b.D(o,A.a([n,A.dX(A.kR(A.x(m,i,i,i,i,B.bI.c4(l?B.G:B.j),i,i,i),k,i),i,i)],p))}n=j.ay
 r=r.a.a.length===6&&n===B.l2?q:i
-g=j.a47(B.aa0,o,A.a([A.bx(!0,54,i,h,!0,n===B.hy,r)],p),"Enter the 6-digit code sent to "+g+".","Confirmation")
+g=j.a47(B.aa0,o,A.a([A.bx(!0,54,i,h,!0,n===B.hy,r)],p),"Enter the 6-digit code sent to "+g+" by SMS or WhatsApp. Either code works.","Confirmation")
 break
 case 6:g=j.aBw()
 break

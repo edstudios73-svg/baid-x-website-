@@ -1,6 +1,7 @@
 // Sign-in codes through Zend OTP (POST /otp/send, POST /otp/{id}/verify). BAID X never generates, stores, compares or expires
 // codes: only Zend's OTP id is kept (sasusync_otp_requests.otp_id; the table keeps its old name). There is no test mode.
-// Channel: SMS by default; ZEND_OTP_CHANNEL=whatsapp sends codes on WhatsApp instead.
+// Channels: SMS and WhatsApp together by default (ZEND_OTP_CHANNEL=both). Zend makes its own code for each send, so the
+// person gets one code by SMS and one on WhatsApp, and either one works. ZEND_OTP_CHANNEL=sms or =whatsapp sends on one only.
 const { cfg, requireLive } = require("./config");
 const { request } = require("./client");
 const { MessagingError } = require("./errors");
@@ -9,13 +10,24 @@ const { normalizeGhanaPhone } = require("./phone");
 const APP = "BAID X";
 const EXPIRY_MIN = 5, LENGTH = 6;
 
+async function sendOne(phone, channel) {
+  const r = await request("/otp/send", { method: "POST", body: { phone_number: `+${phone}`, app: APP, channel, expiry: EXPIRY_MIN, length: LENGTH } });
+  if (r.json.id === undefined || r.json.id === null) throw new MessagingError("UNEXPECTED", r.status, "no OTP id returned");
+  return String(r.json.id);
+}
+
+// Sends on every configured channel at once. Succeeds when at least one channel accepted the code; sent lists those
+// (each with Zend's otp id), failed lists the others with the error kind. Throws only when every channel failed.
 async function generateOtp({ to }) {
   requireLive("Sign-in codes");
   const phone = normalizeGhanaPhone(to);
   if (!phone) throw new MessagingError("BAD_PHONE", 0, "invalid number");
-  const r = await request("/otp/send", { method: "POST", body: { phone_number: `+${phone}`, app: APP, channel: cfg().otpChannel, expiry: EXPIRY_MIN, length: LENGTH } });
-  if (r.json.id === undefined || r.json.id === null) throw new MessagingError("UNEXPECTED", r.status, "no OTP id returned");
-  return { otpId: String(r.json.id) };
+  const channels = cfg().otpChannels;
+  const results = await Promise.allSettled(channels.map((c) => sendOne(phone, c)));
+  const sent = [], failed = [];
+  results.forEach((r, i) => { if (r.status === "fulfilled") sent.push({ channel: channels[i], otpId: r.value }); else failed.push({ channel: channels[i], kind: (r.reason && r.reason.kind) || "ERROR" }); });
+  if (!sent.length) { const e = results[0].reason; throw e instanceof MessagingError ? e : new MessagingError("UNEXPECTED", 0, "no channel accepted the code"); }
+  return { otpId: sent[0].otpId, sent, failed };
 }
 
 // Success ONLY when Zend answers success === true. A wrong code is an answer, not an exception.

@@ -72,12 +72,23 @@ test("email: needs a sender on a verified domain; refuses phone-login placeholde
   assert.ok(b.html.includes("&lt;b&gt;Line two&lt;/b&gt;") && !b.html.includes("<b>Line two"), "message text is escaped");
   assert.ok(b.text.includes("turn off Announcements")); assert.equal(validEmail("a@b"), false); assert.equal(validEmail("x@y.co"), true);
 });
-test("OTP: send uses Zend's fields (no code ever leaves BAID X); WhatsApp channel by setting; verify maps answers to reasons", async () => {
-  env(LIVE); let calls = install([[() => true, reply(200, { id: "otp_1", status: "sent" })]]);
-  assert.deepEqual(await generateOtp({ to: "0552148347" }), { otpId: "otp_1" });
-  assert.deepEqual(calls[0].body, { phone_number: "+233552148347", app: "BAID X", channel: "sms", expiry: 5, length: 6 });
+test("OTP: one send per channel (SMS and WhatsApp by default) with Zend's fields; one channel by setting; verify maps answers to reasons", async () => {
+  env(LIVE); let n = 0; let calls = install([[() => true, () => reply(200, { id: `otp_${++n}`, status: "sent" })]]);
+  const g = await generateOtp({ to: "0552148347" });
+  assert.deepEqual(calls.map((c) => c.body.channel).sort(), ["sms", "whatsapp"]);
+  assert.deepEqual(calls[0].body, { phone_number: "+233552148347", app: "BAID X", channel: calls[0].body.channel, expiry: 5, length: 6 });
+  assert.equal(g.sent.length, 2); assert.deepEqual(g.failed, []); assert.ok(g.otpId);
+  // WhatsApp refused (not connected) -> SMS still counts, the failure is reported
+  env(LIVE); calls = install([[(u, o) => JSON.parse(o.body).channel === "whatsapp", reply(400, { message: "WhatsApp not connected" })], [() => true, reply(200, { id: "otp_s" })]]);
+  const h = await generateOtp({ to: "0552148347" });
+  assert.deepEqual(h.sent, [{ channel: "sms", otpId: "otp_s" }]); assert.equal(h.failed[0].channel, "whatsapp");
+  // every channel refused -> throws
+  env(LIVE); install([[() => true, reply(400, { message: "nope" })]]);
+  await assert.rejects(generateOtp({ to: "0552148347" }));
   env({ ...LIVE, ZEND_OTP_CHANNEL: "whatsapp" }); calls = install([[() => true, reply(200, { id: "otp_2" })]]);
-  await generateOtp({ to: "0552148347" }); assert.equal(calls[0].body.channel, "whatsapp");
+  await generateOtp({ to: "0552148347" }); assert.equal(calls.length, 1); assert.equal(calls[0].body.channel, "whatsapp");
+  env({ ...LIVE, ZEND_OTP_CHANNEL: "sms" }); calls = install([[() => true, reply(200, { id: "otp_3" })]]);
+  await generateOtp({ to: "0552148347" }); assert.equal(calls.length, 1); assert.equal(calls[0].body.channel, "sms");
   env(LIVE);
   const cases = [[reply(200, { success: true, attempts_remaining: 2 }), true, "verified"], [reply(400, { success: false, message: "Invalid OTP code", attempts_remaining: 1 }), false, "wrong_code"],
     [reply(400, { success: false, message: "Invalid OTP code", attempts_remaining: 0 }), false, "expired"], [reply(400, { success: false, message: "OTP has expired" }), false, "expired"],

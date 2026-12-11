@@ -20,31 +20,46 @@ module.exports = async (req, res) => {
     const [a, b, q] = await Promise.all([
       rpc("rl_hit", { p_key: `otp:verify:p:${phone}`, p_window_s: 600, p_max: 8 }),
       rpc("rl_hit", { p_key: `otp:verify:ip:${ip(req)}`, p_window_s: 600, p_max: 30 }),
-      supa(`/rest/v1/sasusync_otp_requests?phone=eq.${phone}&status=eq.sent&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=1&select=otp_id,purpose,user_id`),
+      supa(`/rest/v1/sasusync_otp_requests?phone=eq.${phone}&status=eq.sent&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=4&select=otp_id,purpose,user_id,created_at`),
     ]);
     const lim = [a, b].find((x) => x.ok && x.json && x.json.allowed === false);
     if (lim) { res.setHeader("Retry-After", String(lim.json.retry_after_s)); return res.status(429).json({ error: "Too many attempts. Please wait a few minutes." }); }
     if (!a.ok || !b.ok) return res.status(503).json({ error: "Try again shortly." });
 
-    // q (above): the newest code we sent to this number in the last 15 minutes
-    const row = q.ok && Array.isArray(q.json) ? q.json[0] : null;
-    if (!row) return res.status(400).json({ ok: false, reason: "no_pending_code", error: MSG.no_pending_code });
+    // q (above): codes sent to this number in the last 15 minutes. The newest send went out on SMS and WhatsApp at
+    // the same moment (one row each); the person may type either code, so each of that batch is tried in turn.
+    const all = q.ok && Array.isArray(q.json) ? q.json : [];
+    if (!all.length) return res.status(400).json({ ok: false, reason: "no_pending_code", error: MSG.no_pending_code });
+    const newest = Date.parse(all[0].created_at) || 0;
+    const batch = all.filter((r) => newest - (Date.parse(r.created_at) || 0) < 30000);
 
-    let v;
-    try { v = await verifyOtp({ otpId: row.otp_id, code }); }
-    catch (e) {
-      await audit("otp.verify_error", row.otp_id, { kind: e && e.kind, phone: maskPhone(phone) });
-      return res.status(e && e.kind === "RATE_LIMITED" ? 429 : 502).json({ error: "We couldn't check that code. Try again shortly." });
+    let row = null, v = null;
+    const misses = [];
+    for (const cand of batch) {
+      let res1;
+      try { res1 = await verifyOtp({ otpId: cand.otp_id, code }); }
+      catch (e) {
+        await audit("otp.verify_error", cand.otp_id, { kind: e && e.kind, phone: maskPhone(phone) });
+        return res.status(e && e.kind === "RATE_LIMITED" ? 429 : 502).json({ error: "We couldn't check that code. Try again shortly." });
+      }
+      if (res1.verified === true) { row = cand; v = res1; break; }
+      misses.push({ cand, res: res1 });
     }
-    if (v.verified !== true) {
-      if (v.reason === "expired") await supa(`/rest/v1/sasusync_otp_requests?otp_id=eq.${encodeURIComponent(row.otp_id)}&status=eq.sent`, { method: "PATCH", body: { status: "expired" } });
-      await audit("otp.rejected", row.otp_id, { reason: v.reason, phone: maskPhone(phone) });
-      return res.status(400).json({ ok: false, reason: v.reason, attempts_remaining: v.attemptsRemaining, error: MSG[v.reason] || MSG.wrong_code });
+    if (!row) {
+      for (const m of misses) if (m.res.reason === "expired") await supa(`/rest/v1/sasusync_otp_requests?otp_id=eq.${encodeURIComponent(m.cand.otp_id)}&status=eq.sent`, { method: "PATCH", body: { status: "expired" } });
+      // "expired" only when every code of the batch has expired; otherwise the code was simply wrong
+      const reason = misses.every((m) => m.res.reason === "expired") ? "expired" : (misses.find((m) => m.res.reason !== "expired") || misses[0]).res.reason;
+      const lefts = misses.map((m) => m.res.attemptsRemaining).filter((n) => Number.isInteger(n));
+      const left = lefts.length ? Math.max(...lefts) : null;
+      await audit("otp.rejected", misses[0].cand.otp_id, { reason, phone: maskPhone(phone) });
+      return res.status(400).json({ ok: false, reason, attempts_remaining: left, error: MSG[reason] || MSG.wrong_code });
     }
 
     // claim the request exactly once: a double submit or replay gets no second session
     const claim = await supa(`/rest/v1/sasusync_otp_requests?otp_id=eq.${encodeURIComponent(row.otp_id)}&status=eq.sent`, { method: "PATCH", body: { status: "verified", verified_at: new Date().toISOString() }, headers: { Prefer: "return=representation" } });
     if (!claim.ok || !Array.isArray(claim.json) || claim.json.length !== 1) return res.status(409).json({ ok: false, reason: "already_verified", error: MSG.already_verified });
+    const siblings = batch.filter((r) => r.otp_id !== row.otp_id).map((r) => r.otp_id);
+    if (siblings.length) await supa(`/rest/v1/sasusync_otp_requests?otp_id=in.(${siblings.map(encodeURIComponent).join(",")})&status=eq.sent`, { method: "PATCH", body: { status: "expired" } });
 
     // Account step. No Supabase phone/SMS provider is involved: the user is a normal email user with an internal synthetic email.
     const tmp = id.tempPassword();

@@ -168,7 +168,7 @@
   function resetPhoneView() {
     const reset = S.mode === "reset";
     $("#phoneTitle").textContent = reset ? "Reset password" : "Phone number";
-    $("#phoneSub").textContent = reset ? "We'll send a code to the number on your account." : "A verification code will be sent to this number.";
+    $("#phoneSub").textContent = reset ? "We'll send a code by SMS and WhatsApp to the number on your account." : "We'll send a code to this number by SMS and WhatsApp.";
   }
   $("#phone").addEventListener("input", () => { const ok = !!toE164($("#phone").value); $("#phoneNext").disabled = !ok; $("#phoneErr").textContent = ""; $("#phone").closest(".field-row").classList.toggle("valid", ok); });
   $("#phone").addEventListener("keydown", (e) => e.key === "Enter" && !$("#phoneNext").disabled && $("#phoneNext").click());
@@ -204,7 +204,7 @@
   function otpValue() { return $$("#otp input").map((i) => i.value).join(""); }
   function prepCode() {
     buildOtp(); $("#codeErr").textContent = ""; $("#codeNext").disabled = true;
-    $("#codeSub").textContent = `Enter the 6-digit code sent to ${shownPhone()}.`;
+    $("#codeSub").textContent = `Enter the 6-digit code sent to ${shownPhone()} by SMS or WhatsApp. Either code works.`;
     const art = $(".code-art"); art.classList.remove("go"); void art.offsetWidth; art.classList.add("go");
     startResend();
   }
@@ -486,7 +486,7 @@
   if (GROUP) { $("#typeTitle").textContent = GROUP.title; $("#typeSub").textContent = GROUP.sub; }
   renderTypes();
   sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { S.mode = "reset"; prepPass(); show("pass"); } });
-  // "Forgot your current password?" in Profile signs out and lands here: reset with an SMS code
+  // "Forgot your current password?" in Profile signs out and lands here: reset with a code sent by SMS and WhatsApp
   if (params.get("mode") === "reset") { S.mode = "reset"; resetPhoneView(); show("phone"); }
   (async () => {
     const me = await loadMe();

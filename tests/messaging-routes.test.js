@@ -93,13 +93,16 @@ test("start: invalid phone / purpose rejected; rate limit -> 429 with Retry-Afte
   assert.equal(r.status, 429); assert.equal(r.headers["retry-after"], "120"); assert.ok(!calls.some((c) => has(c.url, "/otp/send")));
 });
 test("start (signup): sends via provider, stores only otp_id (no code), answers ok", async () => {
-  env(LIVE); const calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, null)], [(u) => has(u, "/otp/send"), reply(200, { id: "77", status: "sent" })], [(u) => has(u, "sasusync_otp_requests"), reply(201)], audit]);
+  env(LIVE); let n = 76; const calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, null)], [(u) => has(u, "/otp/send"), () => reply(200, { id: String(++n), status: "sent" })], [(u) => has(u, "sasusync_otp_requests"), reply(201)], audit]);
   const r = await post(start, { phone: "+233552148347", purpose: "signup" });
-  assert.equal(r.status, 200); assert.equal(r.json.ok, true);
+  assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.deepEqual(r.json.channels.sort(), ["sms", "whatsapp"]);
   const ins = calls.find((c) => has(c.url, "sasusync_otp_requests") && c.method === "POST");
-  assert.deepEqual(Object.keys(ins.body).sort(), ["otp_id", "phone", "purpose", "user_id"]); assert.equal(ins.body.otp_id, "77");
-  const send = calls.find((c) => has(c.url, "zend.test/otp/send")).body; // Zend makes and sends the code; BAID X never sees it
-  assert.deepEqual(send, { phone_number: "+233552148347", app: "BAID X", channel: "sms", expiry: 5, length: 6 });
+  assert.equal(ins.body.length, 2, "one row per channel");
+  for (const row of ins.body) assert.deepEqual(Object.keys(row).sort(), ["otp_id", "phone", "purpose", "user_id"]);
+  assert.deepEqual(ins.body.map((x) => x.otp_id).sort(), ["77", "78"]);
+  const sends = calls.filter((c) => has(c.url, "zend.test/otp/send")).map((c) => c.body); // Zend makes and sends each code; BAID X never sees them
+  assert.deepEqual(sends.map((b) => b.channel).sort(), ["sms", "whatsapp"]);
+  assert.deepEqual(sends[0], { phone_number: "+233552148347", app: "BAID X", channel: sends[0].channel, expiry: 5, length: 6 });
 });
 test("start (signup) for an existing number -> 409; (reset) for unknown number -> identical 200, nothing sent (no enumeration)", async () => {
   env(LIVE); let calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, "uuid-1")], audit]);
@@ -108,10 +111,10 @@ test("start (signup) for an existing number -> 409; (reset) for unknown number -
   const r = await post(start, { phone: "0552148347", purpose: "reset" });
   assert.equal(r.status, 200); assert.ok(!calls.some((c) => has(c.url, "/otp/send")));
 });
-test("start: provider 429 (code already pending) -> 429 to the user, exactly one generate call, no second code", async () => {
+test("start: provider 429 on every channel -> 429 to the user, one call per channel, never retried", async () => {
   env(LIVE); const calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, null)], [(u) => has(u, "/otp/send"), reply(429, { detail: "pending" })], audit]);
   assert.equal((await post(start, { phone: "0552148347", purpose: "signup" })).status, 429);
-  assert.equal(calls.filter((c) => has(c.url, "/otp/send")).length, 1);
+  assert.equal(calls.filter((c) => has(c.url, "/otp/send")).length, 2);
 });
 test("start: sender not approved (live disabled) -> 503, provider never called", async () => {
   env({ MESSAGING_PHONE_AUTH: "true" }); const calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, null)], audit]);
@@ -150,6 +153,24 @@ test("verify (signup): verified===true creates a SYNTHETIC-EMAIL user (no phone,
   const grant = calls.find((c) => has(c.url, "grant_type=password")).body; assert.equal(grant.email, create.email); assert.equal(grant.phone, undefined);
   assert.ok(!calls.some((c) => has(c.url, "/auth/v1/otp") || has(c.url, "type=sms")), "no Supabase phone OTP call anywhere");
   assert.ok(!JSON.stringify(calls.filter((c) => !isZv(c.url))).includes("123456")); assert.ok(!JSON.stringify(r.json).includes("123456"));
+});
+test("verify: codes went out by SMS and WhatsApp; the WhatsApp code works, the SMS code is retired; a code wrong for both is refused", async () => {
+  const now = Date.now(), at = (ms) => new Date(now - ms).toISOString();
+  const batch = [(u) => has(u, "sasusync_otp_requests?phone="), reply(200, [{ otp_id: "sms1", purpose: "signup", user_id: null, created_at: at(0) }, { otp_id: "wa1", purpose: "signup", user_id: null, created_at: at(400) }, { otp_id: "old", purpose: "signup", user_id: null, created_at: at(300000) }])];
+  const claim = [(u, o) => has(u, "sasusync_otp_requests?otp_id") && o.method === "PATCH", (u, o) => (JSON.parse(o.body).status === "verified" ? reply(200, [{ otp_id: "wa1" }]) : reply(204))];
+  env(LIVE); let calls = install([rl(), batch,
+    [(u) => has(u, "/otp/sms1/verify"), reply(400, { success: false, message: "Invalid OTP code", attempts_remaining: 2 })],
+    [(u) => has(u, "/otp/wa1/verify"), reply(200, { success: true, attempts_remaining: 2 })], claim,
+    [(u, o) => has(u, "/auth/v1/admin/users") && o.method === "POST", reply(200, { id: "new-user" })], [(u) => has(u, "/rest/v1/phone_identities"), reply(201)], grantOk, audit]);
+  let r = await post(verify, { phone: "0552148347", code: "654321" });
+  assert.equal(r.status, 200); assert.equal(r.json.session.access_token, "a");
+  assert.ok(!calls.some((c) => has(c.url, "/otp/old/")), "an older send is not part of the batch");
+  const retire = calls.find((c) => c.method === "PATCH" && has(c.url, "otp_id=in.(sms1)"));
+  assert.ok(retire && retire.body.status === "expired", "the other channel's code can't be used afterwards");
+  env(LIVE); calls = install([rl(), batch, [zv, reply(400, { success: false, message: "Invalid OTP code", attempts_remaining: 1 })], [(u) => has(u, "sasusync_otp_requests?otp_id"), reply(204)], audit]);
+  r = await post(verify, { phone: "0552148347", code: "111111" });
+  assert.equal(r.status, 400); assert.equal(r.json.reason, "wrong_code"); assert.equal(r.json.session, undefined);
+  assert.equal(calls.filter((c) => isZv(c.url)).length, 2);
 });
 test("verify (signup): if the number can't be linked (race) the just-created user is deleted and no session is returned", async () => {
   env(LIVE); const calls = install([rl(), pending, [zv, reply(200, { success: true, message: "OTP verified successfully", attempts_remaining: 2 })], claimOk,
@@ -201,7 +222,7 @@ test("sms-notify: wrong secret 401; flag off -> skipped; not live -> skipped; no
 const nbase = [secretRoute, flagOn, [(u) => has(u, "/notifications?id="), reply(200, [{ id: "n", user_id: "u1", category: "payments", title: "Payment received" }])], [(u) => has(u, "notification_logs?notification_id"), reply(200, [])]];
 test("sms-notify: not opted in -> skipped; opted in -> one SMS through Zend, logged with masked number and Zend's message id", async () => {
   env(LIVE); let calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, null)]]);
-  assert.equal((await run(notify, nreq())).json.skipped, "not_opted_in"); assert.equal(zendPosts(calls).length, 0);
+  assert.equal((await run(notify, nreq())).json.sms, "not_opted_in"); assert.equal(zendPosts(calls).length, 0);
   calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, "233552148347")], [(u) => has(u, "zend.test/messages"), reply(200, { id: "msg_5", status: "pending", estimated_cost: 0.035 })], [(u) => has(u, "/notification_logs"), reply(201)]]);
   assert.equal((await run(notify, nreq())).json.ok, true);
   const send = zendPosts(calls); assert.equal(send.length, 1);
@@ -218,11 +239,31 @@ test("sms-notify: with the notify template set, WhatsApp is tried first with SMS
 });
 test("sms-notify: a Zend failure is logged (kind only) and never resent; duplicates and other categories are never sent", async () => {
   env(LIVE); let calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, "233552148347")], [(u) => has(u, "zend.test/messages"), reply(503, { message: "busy" })], [(u) => has(u, "/notification_logs"), reply(201)]]);
-  const r = await run(notify, nreq()); assert.equal(r.json.ok, false); assert.equal(r.json.kind, "SERVER"); assert.equal(zendPosts(calls).length, 1);
+  const r = await run(notify, nreq()); assert.equal(r.json.sms, "failed"); assert.equal(zendPosts(calls).length, 1);
+  assert.equal(calls.find((c) => has(c.url, "/rest/v1/notification_logs") && c.method === "POST").body.error, "SERVER");
   calls = install([secretRoute, flagOn, [(u) => has(u, "/notifications?id="), reply(200, [{ id: "n", user_id: "u", category: "announcements", title: "Sale" }])]]);
   assert.equal((await run(notify, nreq())).json.skipped, "category");
   calls = install([secretRoute, flagOn, [(u) => has(u, "/notifications?id="), reply(200, [{ id: "n", user_id: "u", category: "payments", title: "x" }])], [(u) => has(u, "notification_logs?notification_id"), reply(200, [{ id: "l" }])]]);
-  assert.equal((await run(notify, nreq())).json.skipped, "duplicate");
+  assert.equal((await run(notify, nreq())).json.sms, "duplicate");
+});
+const EMAIL_ON = { ...LIVE, ZEND_EMAIL_FROM: "Baiden Creatives <hello@baid-x.com>" };
+test("sms-notify: the same alert goes by email to the account's real address, once, unless email alerts are off", async () => {
+  const user = (email) => [(u) => has(u, "/auth/v1/admin/users/u1"), reply(200, { id: "u1", email })];
+  env(EMAIL_ON); let calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, null)], [(u) => has(u, "notification_preferences"), reply(200, [])], user("ama@example.com"),
+    [(u) => has(u, "zend.test/email/send"), reply(200, { _id: "em_1", status: "pending" })], [(u) => has(u, "/notification_logs"), reply(201)]]);
+  let r = await run(notify, nreq()); assert.equal(r.json.email, "sent"); assert.equal(r.json.sms, "not_opted_in");
+  const em = calls.find((c) => has(c.url, "zend.test/email/send")).body;
+  assert.equal(em.to, "ama@example.com"); assert.equal(em.subject, "BAID X: Payment received"); assert.equal(em.from, "Baiden Creatives <hello@baid-x.com>");
+  assert.ok(em.text.includes("turn off Email in Settings"));
+  const log = calls.find((c) => has(c.url, "/rest/v1/notification_logs") && c.method === "POST").body; assert.equal(log.channel, "email"); assert.equal(log.provider_ref, "em_1");
+  // email alerts off, or the payments category off -> no email
+  for (const pref of [{ email_enabled: false, payments: true }, { email_enabled: true, payments: false }]) {
+    env(EMAIL_ON); calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, null)], [(u) => has(u, "notification_preferences"), reply(200, [pref])], user("ama@example.com")]);
+    r = await run(notify, nreq()); assert.equal(r.json.email, "not_opted_in"); assert.ok(!calls.some((c) => has(c.url, "/email/send")));
+  }
+  // phone-login account: internal address, never mailed
+  env(EMAIL_ON); calls = install([...nbase, [(u) => has(u, "sms_recipient"), reply(200, null)], [(u) => has(u, "notification_preferences"), reply(200, [])], user("233552148347@phone.baidx.invalid")]);
+  r = await run(notify, nreq()); assert.equal(r.json.email, "no_email"); assert.ok(!calls.some((c) => has(c.url, "/email/send")));
 });
 
 /* ---------- Mission Control ---------- */

@@ -48,8 +48,13 @@ module.exports = async (req, res) => {
       if (k === "LIVE_DISABLED" || k === "NOT_CONFIGURED") return res.status(503).json({ error: "Phone sign-in isn't available yet." });
       return res.status(502).json({ error: "We couldn't send the code. Try again shortly." });
     }
-    const [ins] = await Promise.all([supa("/rest/v1/sasusync_otp_requests", { method: "POST", body: { otp_id: gen.otpId, phone, purpose, user_id: userId } }), audit("otp.started", gen.otpId, { purpose, phone: maskPhone(phone) })]);
+    // one row per channel that took the code; verify accepts the code from any of them
+    const rows = gen.sent.map((x) => ({ otp_id: x.otpId, phone, purpose, user_id: userId }));
+    const [ins] = await Promise.all([
+      supa("/rest/v1/sasusync_otp_requests", { method: "POST", body: rows }),
+      audit("otp.started", gen.otpId, { purpose, phone: maskPhone(phone), sent: gen.sent.map((x) => x.channel), failed: gen.failed }),
+    ]);
     if (!ins.ok) return res.status(500).json({ error: "Something went wrong." });
-    return res.status(200).json({ ok: true, expires_in: 300 });
+    return res.status(200).json({ ok: true, expires_in: 300, channels: gen.sent.map((x) => x.channel) });
   } catch { return res.status(500).json({ error: "Something went wrong." }); }
 };
