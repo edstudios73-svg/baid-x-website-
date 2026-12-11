@@ -9255,7 +9255,7 @@ _.e=e
 _.f=f
 _.r=g},
 bnu:function bnu(){},
-eB(a,b,c){return A.bsw(B.A,null,new A.bnl(c,b),null,a,0,!0,B.eO,!1,t.H)},
+eB(a,b,c){return A.bsw(B.A,null,new A.bnl(c,b),null,a,0,!0,B.eO,!1,!0,t.H)},
 e8(a){var s,r
 A:{if(a instanceof A.o9){s=a.a
 r=s
@@ -10821,7 +10821,7 @@ bhB:function bhB(a){this.a=a},
 bmV:function bmV(a){this.a=a},
 bjq:function bjq(a){this.a=a},
 bjr:function bjr(a){this.a=a},
-bmg(a,b){return A.bsw(B.A,B.jD,new A.bmh(b),B.jm,a,0,!0,B.eO,!1,t.H)},
+bmg(a,b){return A.bsw(B.A,B.jD,new A.bmh(b),B.jm,a,0,!0,B.eO,!1,!1,t.H)},
 pR:function pR(a){this.a=a},
 amc:function amc(){},
 od:function od(a,b){this.a=a
@@ -12970,7 +12970,7 @@ bD5(a,b){var s=A.h6(A.d(a==null?"":a))
 return s!=null&&!J.e(b,"done")&&A.d_(A.bu(s),A.bW(s),A.cN(s),23,59,59).uV(new A.bU(Date.now(),0,!1))},
 ajP(a){var s=[a.h(0,"city_town"),a.h(0,"region")]
 return new A.aa(s,new A.bmz(),A.a6(s).i("aa<1>")).aT(0,", ")},
-hj(a,b,c,d){return A.bsw(B.A,null,new A.bnP(b,c),null,a,0,!0,null,!1,d)},
+hj(a,b,c,d){return A.bsw(B.A,null,new A.bnP(b,c),null,a,0,!0,null,!1,!0,d)},
 wV(a,b,c,d){return A.hj(a,b,new A.lK(new A.biT(new A.aH(B.z,$.ab()),c,d),null),t.N)},
 IG(a,b,c,d){var s=0,r=A.q(t.y),q
 var $async$IG=A.m(function(e,f){if(e===1)return A.n(f,r)
@@ -16683,7 +16683,7 @@ _.at=n},
 a86:function a86(){},
 bJE(a,b,c,d,e,f,g,h,i,j,k,l){return new A.K2(a,h,c,g,l,j,i,b,f,k,d,e,null)},
 bJG(a,b){return A.c0("BottomSheet",B.jR,B.I,1,null,a)},
-bsw(a,b,c,d,e,f,g,a0,a1,a2){var s,r,q,p,o,n,m,l,k,j,i=null,h=A.bC(e,!1)
+bsw(a,b,c,d,e,f,g,a0,a1,a2,a3){var s,r,q,p,o,n,m,l,k,j,i=null,h=A.bC(e,a2)
 A.eI(e,B.bb,t.F).toString
 s=h.c
 s.toString
@@ -16695,9 +16695,9 @@ o=$.ap
 n=A.k_(B.da)
 m=A.a([],t.wi)
 l=$.ap
-k=a2.i("ao<0?>")
-j=a2.i("b3<0?>")
-return h.n1(new A.Nc(c,s,!0,0.5625,a,f,a0,i,d,r,!0,!0,!1,i,i,!1,i,"Close Bottom Sheet",new A.cr(B.V,q,t.pq),"Scrim",i,i,i,p,A.aR(t.f9),new A.bJ(i,a2.i("bJ<lY<0>>")),new A.bJ(i,t.A),new A.qJ(),i,0,new A.b3(new A.ao(o,a2.i("ao<0?>")),a2.i("b3<0?>")),n,m,i,B.hi,new A.cr(i,q,t.Lk),new A.b3(new A.ao(l,k),j),new A.b3(new A.ao(l,k),j),a2.i("Nc<0>")),a2)},
+k=a3.i("ao<0?>")
+j=a3.i("b3<0?>")
+return h.n1(new A.Nc(c,s,!0,0.5625,a,f,a0,i,d,r,!0,!0,!1,i,i,!1,i,"Close Bottom Sheet",new A.cr(B.V,q,t.pq),"Scrim",i,i,i,p,A.aR(t.f9),new A.bJ(i,a3.i("bJ<lY<0>>")),new A.bJ(i,t.A),new A.qJ(),i,0,new A.b3(new A.ao(o,a3.i("ao<0?>")),a3.i("b3<0?>")),n,m,i,B.hi,new A.cr(i,q,t.Lk),new A.b3(new A.ao(l,k),j),new A.b3(new A.ao(l,k),j),a3.i("Nc<0>")),a3)},
 brc(a){var s=null
 return new A.aX9(a,s,s,1,s,s,s,1,B.ahs,s,s,s,s,B.uN)},
 K2:function K2(a,b,c,d,e,f,g,h,i,j,k,l,m){var _=this
@@ -60289,7 +60289,7 @@ a4.push(B.a_)
 for(b9=n.length,a6=0;a6<n.length;n.length===b9||(0,A.C)(n),++a6){a7=n[a6]
 B.b.D(a4,A.a([new A.Ho(a7.a,a8),new A.I5(a7.b,a8)],a5))}a4.push(B.axT)
 b9=t.wv
-a4.push(new A.I5(A.a([new A.aI("Add email","Add your own email address. None is set for you.",new A.aDr(c1,c0)),new A.aI("Change phone","Update the mobile number linked to this account.",new A.aDs(c1)),new A.aI("Switch account","Use another account on this device.",new A.aDu(c2,c1)),new A.aI("Change password","Set a new password for sign-in.",new A.aDv(c1)),new A.aI("Blocked people","People you blocked can't message you.",new A.aDw(c1)),new A.aI("Delete account","Permanently remove your account and everything in it.",new A.aDx(c1))],b9),a8))
+a4.push(new A.I5(A.a([new A.aI("Add email","Verify the email address for this account.",new A.aDr(c1,c0)),new A.aI("Change phone","Update the mobile number linked to this account.",new A.aDs(c1)),new A.aI("Switch account","Use another account on this device.",new A.aDu(c2,c1)),new A.aI("Change password","Set a new password for sign-in.",new A.aDv(c1)),new A.aI("Blocked people","People you blocked can't message you.",new A.aDw(c1)),new A.aI("Delete account","Permanently remove your account and everything in it.",new A.aDx(c1))],b9),a8))
 a4.push(B.axS)
 a4.push(new A.I5(A.a([new A.aI("User guide","How to use BAID X, step by step, for every role.",new A.aDy(a0)),new A.aI("Terms of service","Read our service terms.",new A.aDz(a0)),new A.aI("Privacy policy","Read how we handle your information.",new A.aDA(a0)),new A.aI("Contact us","info@baidencreatives.org \xb7 +233 20 607 1106",new A.aDB(a0)),new A.aI("About BAID X","An organization under Baiden Creatives.",new A.aDC(a0))],b9),a8))
 a4.push(B.a_)
