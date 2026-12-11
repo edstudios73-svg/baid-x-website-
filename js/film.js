@@ -2,19 +2,16 @@
    lib/features/directory/presentation/landing_film.dart (keep the two in step).
 
    A building site at dusk (solid, shaded) turns into a white wireframe, then into points
-   with a light sweep, then settles as the ground floor plan on white paper. Captions come
-   in word by word over each part. Then one sentence darkens word by word, and four feature
-   panels draw themselves as they come into view. The model and drawings come from
+   with a light sweep, and settles as the ground floor plan in white lines on black.
+   Captions come in word by word over each part. The four feature panels after it show
+   their drawings finished, with no animation. The model and drawings come from
    js/film-data.js (scripts/build-film.py). Nothing moves on its own; reduced motion shows
-   the opening frame and the finished text and drawings. */
+   the opening frame and every caption. */
 (() => {
   const D = window.BX_FILM, film = document.getElementById("lpFilm");
   if (!D || !film) return;
   const canvas = film.querySelector("canvas"), ctx = canvas.getContext("2d");
   const caps = [...film.querySelectorAll("[data-cap]")], hint = film.querySelector(".hint");
-  const say = document.getElementById("lpSay"), sayP = say && say.querySelector("p");
-  if (sayP && !sayP.querySelector(".w")) sayP.innerHTML = sayP.textContent.trim().split(/\s+/).map((w) => `<span class="w">${w}</span>`).join(" ");
-  const sayWords = say ? [...say.querySelectorAll(".w")] : [];
   const feats = [...document.querySelectorAll("[data-feat]")];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,7 +29,6 @@
     points: smooth(0.46, 0.58, t) * (1 - smooth(0.8, 0.9, t)),
     scatter: smooth(0.56, 0.7, t) * (1 - smooth(0.72, 0.84, t)),
     plan: smooth(0.8, 0.94, t),
-    paper: smooth(0.86, 0.98, t),
   });
   // Captions: [in, out]; the first is the opening screen and is shown on load.
   const CAPS = [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88]];
@@ -70,7 +66,6 @@
   function frame(t) {
     if (!W) return;
     const m = mixes(t), cam = camera(t), wide = W > H * 1.1;
-    film.style.setProperty("--paper", m.paper.toFixed(3)); // the caption shade fades on the paper
     const yaw = (cam.yaw * Math.PI) / 180, pitch = (cam.pitch * Math.PI) / 180;
     const tgt = [cam.tx, cam.ty, 3.5];
     const eye = [tgt[0] + cam.dist * Math.cos(pitch) * Math.sin(yaw), tgt[1] + cam.dist * Math.sin(pitch), tgt[2] + cam.dist * Math.cos(pitch) * Math.cos(yaw)];
@@ -97,7 +92,7 @@
     };
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // background: dusk -> black -> paper
+    // background: dusk -> black
     ctx.globalAlpha = 1; ctx.fillStyle = "#060606"; ctx.fillRect(0, 0, W, H);
     if (m.solid > 0.01) {
       const hy = cy - focal * Math.tan(pitch);
@@ -109,11 +104,10 @@
       pool.addColorStop(0, "rgba(255,255,255,0.16)"); pool.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H);
     }
-    if (m.paper > 0.001) { ctx.globalAlpha = m.paper; ctx.fillStyle = "#f4f4f2"; ctx.fillRect(0, 0, W, H); }
-    const ink = Math.round(mix(255, 14, m.paper)), inkCol = `rgb(${ink},${ink},${ink})`;
+    const inkCol = "#ffffff";
 
     // ground grid
-    const gridA = 0.06 * m.solid + 0.28 * m.wire + 0.14 * m.points + 0.1 * m.plan * (1 - m.paper * 0.4);
+    const gridA = 0.06 * m.solid + 0.28 * m.wire + 0.14 * m.points + 0.1 * m.plan;
     if (gridA > 0.01) {
       ctx.globalAlpha = gridA; ctx.strokeStyle = inkCol; ctx.lineWidth = 1; ctx.beginPath();
       for (let x = -14; x <= 30; x += 2) { const s = seg([x, 0, -14], [x, 0, 22]); if (s) { ctx.moveTo(...s[0]); ctx.lineTo(...s[1]); } }
@@ -167,7 +161,7 @@
       buckets.forEach((b, i) => { ctx.globalAlpha = m.points * (0.25 + i * 0.25); for (const s of b) ctx.fillRect(s[0] - 0.8, s[1] - 0.8, 1.6, 1.6); });
     }
 
-    // the ground floor plan, settling onto the paper
+    // the ground floor plan, settling in white lines on the black
     if (m.plan > 0.01) {
       ctx.globalAlpha = m.plan; ctx.strokeStyle = inkCol; ctx.lineWidth = 1.3; ctx.beginPath();
       for (const l of P) { const s = seg([l[0], 0.02, l[1]], [l[2], 0.02, l[3]]); if (s) { ctx.moveTo(...s[0]); ctx.lineTo(...s[1]); } }
@@ -201,11 +195,7 @@
     });
   }
 
-  /* ---------- the sentence and the feature panels ---------- */
-  function sentence(p) {
-    const n = sayWords.length;
-    sayWords.forEach((w, i) => { const o = calm ? 1 : clamp(p * (n + 4) - i - 1, 0, 1); const v = Math.round(mix(200, 12, o)); w.style.color = `rgb(${v},${v},${v - 2})`; });
-  }
+  /* ---------- the feature panels: drawings shown finished ---------- */
   feats.forEach((el) => {
     const d = D.drawings[+el.dataset.feat], svg = el.querySelector("svg");
     if (!d || !svg) return;
@@ -213,26 +203,16 @@
     d.lines.forEach((pl) => {
       const p = document.createElementNS(NS, "polyline");
       p.setAttribute("points", pl.map((q) => q.join(",")).join(" "));
-      let len = 0; for (let i = 1; i < pl.length; i++) len += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
-      p.style.strokeDasharray = `${len.toFixed(1)} ${len.toFixed(1)}`; p.dataset.len = len.toFixed(1);
       svg.appendChild(p);
     });
     d.labels.forEach(([x, y, txt]) => { if (!txt) return; const t = document.createElementNS(NS, "text"); t.setAttribute("x", x); t.setAttribute("y", y); t.textContent = txt; svg.appendChild(t); });
   });
-  function panels() {
-    feats.forEach((el) => {
-      const r = el.getBoundingClientRect(), p = calm ? 1 : clamp((innerHeight - r.top) / (innerHeight * 0.75));
-      const lines = el.querySelectorAll("polyline"), n = lines.length;
-      lines.forEach((l, i) => { const o = clamp(p * (n + 3) / n * 1.15 - i / n * 1.1 - 0.05, 0, 1); l.style.strokeDashoffset = (+l.dataset.len * (1 - o)).toFixed(1); });
-      el.querySelectorAll("text").forEach((tx) => { tx.style.opacity = clamp((p - 0.82) / 0.15); });
-    });
-  }
 
   /* ---------- scroll ---------- */
   const through = (el) => { const r = el.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top / span) : 0; };
   let shown = 0, goal = 0, gliding = false;
   const glide = () => {
-    shown += (goal - shown) * 0.18;
+    shown += (goal - shown) * 0.3; // a short catch-up, quick enough that the scroll never feels slow
     if (Math.abs(goal - shown) < 0.0005) shown = goal;
     frame(shown); captions(shown);
     gliding = shown !== goal;
@@ -242,8 +222,6 @@
   const paint = () => {
     if (!live()) return;
     goal = calm ? 0 : through(film);
-    if (say) sentence(through(say));
-    panels();
     if (calm) { shown = goal; frame(0); captions(0); return; }
     if (!gliding) { gliding = true; requestAnimationFrame(glide); }
   };

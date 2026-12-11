@@ -153,13 +153,13 @@ test("website opens straight on the landing: no splash; the opening caption rise
   new Function(land); new Function(app);
 });
 
-test("landing film: one scroll-driven scene, captions, sentence and drawn panels, same timing as the app", () => {
+test("landing film: one scroll-driven dark scene, captions and static feature panels, same timing as the app", () => {
   const html = read("index.html"), film = read("js/film.js"), data = read("js/film-data.js"), css = read("css/landing.css");
   let dart = ""; try { dart = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* the app repo is not always next to this one */ }
   // markup: the film, four captions (the first is the opening screen with both buttons), the sentence, four panels
   assert.match(html, /<section class="lp-film" id="lpFilm"/); assert.equal((html.match(/data-cap[ >]/g) || []).length, 4);
   assert.match(html, /class="cap hero" data-cap>[\s\S]*?data-action="join"[\s\S]*?data-action="signin"/);
-  assert.match(html, /<section class="lp-say" id="lpSay"/); assert.equal((html.match(/data-feat="\d"/g) || []).length, 4);
+  assert.doesNotMatch(html, /id="lpSay"/, "no white sentence section"); assert.equal((html.match(/data-feat="\d"/g) || []).length, 4);
   assert.ok(html.indexOf('src="js/film-data.js"') < html.indexOf('src="js/film.js"') && html.indexOf('src="js/film.js"') < html.indexOf('src="js/landing.js"'));
   // generated data has the model, the plan and four drawings
   const sandbox = { window: {} }; new Function("window", data)(sandbox.window);
@@ -169,13 +169,14 @@ test("landing film: one scroll-driven scene, captions, sentence and drawn panels
   // timing: camera keys, mixes and caption windows
   assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 20, 22, 4\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
   assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\]\]/);
-  assert.match(film, /shown \+= \(goal - shown\) \* 0\.18/);
+  assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
+  assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset/, "no white paper and no drawn-in panels");
   if (dart) {
     assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
   }
   // heights and reduced motion
-  assert.match(css, /section\.lp-film \{ padding: 0; height: 520vh; height: 520svh;/);
-  assert.match(css, /section\.lp-say \{ padding: 0; height: 240vh; height: 240svh;/);
+  assert.match(css, /section\.lp-film \{ padding: 0; height: 360vh; height: 360svh;/);
+  assert.doesNotMatch(css, /lp-say|#f4f4f2/); assert.match(css, /\.lp-film \.cap\.hero > \* \{ animation: lpUp \.35s/);
   assert.match(film, /prefers-reduced-motion: reduce/); assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.lp-bg, \.lp-film \.cap\.hero > \*/);
   // colours: black, white and greys only
   const hexes = (film + css.slice(css.indexOf("the film:"))).match(/#[0-9a-f]{6}\b/gi) || [];
