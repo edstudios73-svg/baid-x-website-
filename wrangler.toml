@@ -5,6 +5,8 @@ name = "baid-x-website"
 main = "cloudflare/worker.js"
 compatibility_date = "2025-09-15"
 compatibility_flags = ["nodejs_compat"]
+# Keep variables set in the dashboard when deploying from the command line (secrets are always kept).
+keep_vars = true
 
 [build]
 command = "node scripts/cf-build.js"
