@@ -172,10 +172,17 @@ test("landing film: scan, exploded glass floors and the plan, captions, then How
   assert.match(film, /const KEYS = \[\[0, 38, 10, 36, 5\.5, 7\.5\], \[0\.25, 24, 16, 28, 5, 7\], \[0\.5, -6, 22, 31, 7\.5, 6\], \[0\.75, -30, 34, 26, 3, 5\.5\], \[1, -40, 89, 24, 0, 5\]\]/);
   assert.match(film, /const CAPS = \[\[-1, 0\.1\], \[0\.19, 0\.42\], \[0\.47, 0\.7\], \[0\.74, 0\.88\], \[0\.9, 1\.08\]\]/);
   assert.equal((html.match(/data-cap[ >]/g) || []).length, 5, "the plan gets its own caption"); assert.match(html, /Start free, in a minute\./);
-  // How it works, Who it's for and Questions come in as they reach the screen, with the console's profile icons
-  for (const id of ["lp-how", "lp-for", "lp-faq"]) assert.match(html, new RegExp(`id="${id}"[^>]*data-reveal`));
-  assert.equal((html.match(/<i class="ic"/g) || []).length, 8, "three step icons and five role icons");
-  assert.match(read("js/landing.js"), /new IntersectionObserver[\s\S]*?classList\.add\("in"\)/); assert.match(css, /\[data-reveal\]\.in \.lp-steps li/);
+  // How it works and Who it's for play like the film: scroll-driven scenes, icons drawing in, words coming in
+  const scenes = read("js/scenes.js");
+  for (const id of ["lp-how", "lp-for"]) assert.match(html, new RegExp(`id="${id}" class="lp-scenes" data-scenes`));
+  assert.equal((html.match(/data-scene="/g) || []).length, 8, "three steps and five roles");
+  assert.ok(html.indexOf('src="js/film.js"') < html.indexOf('src="js/scenes.js"'));
+  assert.match(scenes, /const PER = 0\.5;/); assert.match(scenes, /search: \[\["c", 10\.5, 10\.5, 6\.5\], \["p", 15\.2, 15\.2, 20\.5, 20\.5\]\]/);
+  assert.match(scenes, /shown \+= \(goal - shown\) \* 0\.3/); assert.match(scenes, /prefers-reduced-motion: reduce/);
+  assert.match(css, /section\.lp-scenes \{ padding: 0; height: calc\(100svh \+ var\(--scenes, 3\) \* 50svh\); \}/);
+  assert.match(html, /id="lp-faq" data-reveal/); new Function(scenes);
+  if (dart) { let sd = ""; try { sd = read("../baid-x-mobile-/lib/features/directory/presentation/landing_scenes.dart"); } catch { /* app repo not next to this one */ }
+    if (sd) { assert.match(sd, /const double kScenePer = 0\.5;/); assert.match(sd, /\('c', \[10\.5, 10\.5, 6\.5\]\)/); } }
   assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
   assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
   assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);

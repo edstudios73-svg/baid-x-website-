@@ -93,7 +93,6 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
   .lp .wrap { padding: 0 16px; }
   .lp h2 { margin-bottom: 20px; }
   .lp-steps { gap: 10px; } .lp-steps li { padding: 16px 18px; border-radius: 18px; }
-  .lp .lp-steps::before { left: 40px; top: 38px; bottom: 38px; }
   .lp-steps h3 { margin: 6px 0 4px; font-size: 16px; } .lp-steps p { font-size: 13.5px; }
   .lp-roles { gap: 8px; } .lp-roles a { padding: 14px 16px; border-radius: 16px; }
   .lp-roles b { font-size: 15px; margin-bottom: 2px; } .lp-roles small { font-size: 13px; }
@@ -233,28 +232,47 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
   .lp-film .stage::after, .lp-film .hint { display: none; }
 }
 
-/* ---------- the sections after the film come in as they reach the screen (js/landing.js adds
-   .in): the heading word by word, then the cards one after another, all inside half a second.
-   Icons are the ones the members' console uses for each profile type. ---------- */
-.lp-steps li, .lp-roles a { position: relative; }
-.lp .ic { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-.lp .ic svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.lp-steps .ic { margin-bottom: 14px; }
-.lp-roles a { display: flex; gap: 14px; align-items: flex-start; }
-.lp-roles a span { min-width: 0; }
-/* the line that runs through the three steps */
-.lp-steps { position: relative; }
-.lp-steps::before { content: ""; position: absolute; left: 46px; top: 46px; bottom: 46px; width: 1px; background: linear-gradient(#fff, rgba(255,255,255,.15)); transform-origin: top; transform: scaleY(0); transition: transform .45s cubic-bezier(.2,.8,.2,1) .3s; z-index: 0; }
-.lp-steps li { z-index: 1; }
-[data-reveal].in .lp-steps::before { transform: none; }
-@media (min-width: 761px) { .lp-steps::before { left: 46px; right: 46px; top: 46px; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, #fff, rgba(255,255,255,.15)); transform-origin: left; transform: scaleX(0); } }
+/* ---------- How it works and Who it's for: told like the film (js/scenes.js) ----------
+   A sticky screen-high stage on the black grid; each scene's icon draws itself in glowing
+   white lines while its caption comes in word by word, in the film's caption spot.
+   The app's landing_scenes.dart matches. */
+.lp > section.lp-scenes { padding: 0; height: calc(100svh + var(--scenes, 3) * 50svh); }
+.lp-scenes .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #060606;
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 44px 44px; background-position: center; }
+.lp-scenes .stage::after { content: ""; position: absolute; inset: auto 0 0 0; height: 62%; pointer-events: none; background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,0)); }
+.lp-scenes .art { position: absolute; left: 50%; top: 38%; width: min(58vw, 46vh, 300px); aspect-ratio: 1; translate: -50% -50%; }
+.lp-scenes .art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; opacity: 0; will-change: opacity, transform; }
+.lp-scenes .art path, .lp-scenes .art circle, .lp-scenes .art rect { stroke-dasharray: 1; stroke-dashoffset: var(--draw, 1); }
+.lp-scenes .art .glow { stroke-width: 1; opacity: .12; }
+.lp-scenes .art .line { stroke-width: .26; }
+.lp-scenes .caps { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.lp-scenes .cap { position: absolute; left: 20px; right: 20px; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); max-width: 620px; color: #fff; pointer-events: none; }
+.lp-scenes .cap h2 { font-size: clamp(30px, 4.4vw, 54px); line-height: 1.04; margin: 0 0 14px; text-wrap: wrap; }
+.lp-scenes .cap p { margin: 0; font-size: 16.5px; line-height: 1.55; color: #d2d2d2; max-width: 520px; }
+.lp-scenes .cap .eyebrow { display: block; margin-bottom: 12px; color: #bdbdbd; }
+.lp-scenes .cap .more { display: inline-flex; margin-top: 16px; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); padding-bottom: 2px; }
+.lp-scenes .w { display: inline-block; will-change: opacity, transform; }
+/* which scene you are on */
+.lp-scenes .dots { position: absolute; right: 16px; top: 50%; translate: 0 -50%; z-index: 1; display: grid; gap: 8px; }
+.lp-scenes .dots i { display: block; width: 3px; height: 18px; border-radius: 3px; background: rgba(255,255,255,.2); transition: background .2s, height .2s; }
+.lp-scenes .dots i.on { background: #fff; height: 30px; }
+@media (max-width: 560px) { .lp-scenes .cap { left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } }
+@media (min-width: 901px) {
+  .lp-scenes .art { left: 68%; top: 50%; width: min(34vw, 52vh, 420px); }
+  .lp-scenes .cap { top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; max-width: 540px; }
+  .lp-scenes .stage::after { inset: 0 auto 0 0; width: 60%; height: auto; background: linear-gradient(to right, rgba(0,0,0,.7), rgba(0,0,0,0)); }
+}
+/* reduced motion: every scene in order, finished, with its icon */
+.lp-scenes.calm { height: auto; }
+.lp-scenes.calm .stage { position: relative; height: auto; display: grid; padding: 52px 0; }
+.lp-scenes.calm .stage::after, .lp-scenes.calm .dots, .lp-scenes.calm .art { display: none; }
+.lp-scenes.calm .caps { position: relative; display: grid; gap: 40px; }
+.lp-scenes.calm .cap { position: relative; inset: auto; pointer-events: auto; }
+
+/* ---------- Questions come in as they reach the screen (js/landing.js adds .in) ---------- */
 [data-reveal] h2 .w { display: inline-block; opacity: 0; transform: translateY(12px); transition: opacity .22s ease-out, transform .22s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--w, 0) * 45ms); }
 [data-reveal].in h2 .w { opacity: 1; transform: none; }
-[data-reveal] .lp-steps li, [data-reveal] .lp-roles a, [data-reveal] .lp-faq details { opacity: 0; transform: translateY(18px) scale(.98); transition: opacity .25s ease-out, transform .3s cubic-bezier(.2,.8,.2,1), border-color .2s, background .2s; transition-delay: calc(80ms + var(--i, 0) * 60ms); }
-[data-reveal].in .lp-steps li, [data-reveal].in .lp-roles a, [data-reveal].in .lp-faq details { opacity: 1; transform: none; }
-[data-reveal] .ic { transform: scale(.6); opacity: 0; transition: transform .3s cubic-bezier(.3,1.5,.5,1), opacity .2s; transition-delay: calc(160ms + var(--i, 0) * 60ms); }
-[data-reveal].in .ic { transform: none; opacity: 1; }
-.lp-roles a:hover .ic { background: #fff; } .lp-roles a:hover .ic svg { stroke: #000; }
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] h2 .w, [data-reveal] .lp-steps li, [data-reveal] .lp-roles a, [data-reveal] .lp-faq details, [data-reveal] .ic, .lp-steps::before { opacity: 1; transform: none; transition: none; }
-}
+[data-reveal] .lp-faq details { opacity: 0; transform: translateY(18px) scale(.98); transition: opacity .25s ease-out, transform .3s cubic-bezier(.2,.8,.2,1), border-color .2s; transition-delay: calc(80ms + var(--i, 0) * 60ms); }
+[data-reveal].in .lp-faq details { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-reveal] h2 .w, [data-reveal] .lp-faq details { opacity: 1; transform: none; transition: none; } }
