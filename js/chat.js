@@ -125,7 +125,7 @@
   const unreadTotal = () => S.convs.reduce((a, c) => a + (c.unread || 0), 0);
   const syncNav = () => { if (window.APP) { window.APP.state.unread = unreadTotal(); window.APP.renderNav?.(); } };
 
-  async function loadConvs() { const l = (await rpc("my_conversations")) || []; S.convs = l; S.byId = new Map(l.map((c) => [c.id, c])); return l; }
+  async function loadConvs() { const bl = window.BX.blocked || new Set(), l = ((await rpc("my_conversations")) || []).filter((c) => !bl.has(c.peer_id)); S.convs = l; S.byId = new Map(l.map((c) => [c.id, c])); return l; }
   function notify(title, body, href) {
     const visible = document.visibilityState === "visible";
     if (visible) { blip(); window.BX.toast(`${title}: ${body}`); }
@@ -182,7 +182,7 @@
   /* ======================================================================
      Thread
      ====================================================================== */
-  const ICONS = { send: '<path d="m4 12 16-8-6 16-3-7z"/>', clip: '<path d="m21 11-9 9a5 5 0 0 1-7-7l9-9a3.500 3.500 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', phone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>', back: '<path d="m15 6-6 6 6 6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', end: '<path d="M3 15c5-4 13-4 18 0l-2 3-4-2v-2c-2-.7-4-.7-6 0v2l-4 2z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' };
+  const ICONS = { more: '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>', send: '<path d="m4 12 16-8-6 16-3-7z"/>', clip: '<path d="m21 11-9 9a5 5 0 0 1-7-7l9-9a3.500 3.500 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', phone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>', back: '<path d="m15 6-6 6 6 6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', end: '<path d="M3 15c5-4 13-4 18 0l-2 3-4-2v-2c-2-.7-4-.7-6 0v2l-4 2z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' };
   const si = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 
   async function thread(c, id) {
@@ -201,7 +201,7 @@
     const peer = data.peer || {}, u = me();
     const T = { id, peer, msgs: [], pending: new Map(), peerReadAt: peer.last_read_at ? new Date(peer.last_read_at).getTime() : 0, typingT: null, lastTypingSent: 0, noKey: false, recording: null, oldest: null, atEnd: true };
     S.th = T; let readT = null;
-    const headHtml = `<button class="icon-btn" data-go="chats" aria-label="Back">${si("back", 22)}</button>${avp(peer.name, peer.photo, peer.id)}<span class="tx"><b>${esc(peer.name || "Chat")}${peer.admin ? ` <i class="offi">Official</i>` : ""}</b><small id="chSub">${peer.admin ? "BAID X support · messages only" : esc(String(peer.role || "").replace(/[_-]/g, " "))}</small></span>${peer.admin ? "" : `<button class="icon-btn" id="callA" aria-label="Voice call">${si("phone")}</button><button class="icon-btn" id="callV" aria-label="Video call">${si("video")}</button>`}`;
+    const headHtml = `<button class="icon-btn" data-go="chats" aria-label="Back">${si("back", 22)}</button>${avp(peer.name, peer.photo, peer.id)}<span class="tx"><b>${esc(peer.name || "Chat")}${peer.admin ? ` <i class="offi">Official</i>` : ""}</b><small id="chSub">${peer.admin ? "BAID X support · messages only" : esc(String(peer.role || "").replace(/[_-]/g, " "))}</small></span>${peer.admin ? "" : `<button class="icon-btn" id="callA" aria-label="Voice call">${si("phone")}</button><button class="icon-btn" id="callV" aria-label="Video call">${si("video")}</button><button class="icon-btn" data-fx="member-more" data-id="${esc(peer.id)}" data-name="${esc(peer.name || "")}" aria-label="More">${si("more")}</button>`}`;
     document.getElementById("chHead").innerHTML = headHtml;
     document.getElementById("comp").classList.toggle("adm", !!peer.admin);
     document.getElementById("comp").innerHTML = `<div class="comp-sec" id="compSec" hidden></div><div class="comp-row" id="compRow"><label class="ib" title="Attach">${si("clip")}<input type="file" id="fileIn" accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" multiple hidden /></label><textarea id="msgIn" rows="1" placeholder="Message" maxlength="4000" enterkeyhint="send"></textarea><button class="ib mic" id="micBtn" aria-label="Voice note">${si("mic")}</button><button class="ib send" id="sendBtn" aria-label="Send" hidden>${si("send")}</button></div>`;

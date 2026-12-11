@@ -364,6 +364,12 @@
     "change-phone": (c) => openSheet("Change phone", `<form data-fx-form="change-phone">${fld("New mobile number", inp("phone", { type: "tel", ph: "+233201234567", req: true }), "Include the country code. We text a code to confirm.")}<button class="btn-light" type="submit" style="width:100%">Send code</button></form>`),
     "change-password": (c) => openSheet("Change password", `<form data-fx-form="change-password">${fld("Current password", inp("cur", { type: "password", req: true, ac: "current-password" }))}${fld("New password", inp("pw", { type: "password", req: true, min: 8, ac: "new-password" }), "8+ characters with a small letter, a capital letter, a number and a symbol.")}${fld("Confirm new password", inp("pw2", { type: "password", req: true, ac: "new-password" }))}<button class="btn-light" type="submit" style="width:100%">Update password</button><button class="btn-dark" type="button" data-fx="forgot-password" style="width:100%;margin-top:10px">Forgot your current password?</button></form>`),
     "delete-account": (c) => openSheet("Delete account", `<form data-fx-form="delete-account"><p>This permanently deletes your account: your profile, photos, documents, chats, job posts and projects you own. It can't be undone.</p><p class="cap2">Withdraw any money in your wallet and finish open orders or held payments first. Payment records are kept, as the law requires.</p>${fld("Your password", inp("cur", { type: "password", ac: "current-password" }), "Leave empty if you never set a password.")}${fld('Type DELETE to confirm', inp("confirm", { req: true, ph: "DELETE", ac: "off" }))}<button class="btn-danger" type="submit" style="width:100%">Delete my account</button></form>`),
+    "member-more": (c, el) => openSheet(el.dataset.name || "Member", `<div class="safety-list"><button class="acc-row" data-fx="report-member" data-id="${esc(el.dataset.id)}" data-name="${esc(el.dataset.name)}"><span class="tx"><b>Report</b><small>Tell BAID X about a scam, harassment or a fake profile.</small></span></button><button class="acc-row" data-fx="block-member" data-id="${esc(el.dataset.id)}" data-name="${esc(el.dataset.name)}"><span class="tx"><b>Block</b><small>They can't message you and you won't see them.</small></span></button></div>`),
+    "report-member": (c, el) => openSheet(`Report ${el.dataset.name || "member"}`, `<form data-fx-form="report-member"><input type="hidden" name="id" value="${esc(el.dataset.id)}" />${fld("What happened?", sel("category", REPORT_CATS, "scam"))}${fld("Details (optional)", area("notes", { max: 1000, ph: "What they said or did. BAID X keeps this private." }))}${chk("block", "Also block this person", true)}<button class="btn-light" type="submit" style="width:100%">Send report</button><p class="cap2" style="margin-top:10px">BAID X reviews every report within 24 hours. In danger? Call 112.</p></form>`),
+    "block-member": (c, el) => openSheet(`Block ${el.dataset.name || "member"}?`, `<p>They won't be able to message you, and you won't see them in Discover or your chats. They aren't told. You can unblock them in Profile → Blocked people.</p><button class="btn-danger" style="width:100%;margin-top:12px" data-fx="block-confirm" data-id="${esc(el.dataset.id)}">Block</button>`),
+    "block-confirm": async (c, el) => { await rpc(c, "block_user", { p_user: el.dataset.id }); await loadBlocks(); closeSheet(); c.toast("Blocked. They can't message you."); if (/^#\/chat\//.test(location.hash)) c.go("chats"); else window.APP.route(); },
+    "blocked-list": async (c) => { const l = await loadBlocks(); openSheet("Blocked people", l.length ? `<div class="safety-list">${l.map((b) => `<div class="acc-row"><span class="tx"><b>${esc(b.name || "Member")}</b><small>Blocked ${esc(new Date(b.at).toLocaleDateString())}</small></span><button class="btn-dark sm" data-fx="unblock-member" data-id="${esc(b.id)}">Unblock</button></div>`).join("")}</div>` : `<p class="cap2">You haven't blocked anyone.</p>`); },
+    "unblock-member": async (c, el) => { await rpc(c, "unblock_user", { p_user: el.dataset.id }); c.toast("Unblocked"); await FX["blocked-list"](c); window.APP.route(); },
     "forgot-password": async (c) => { await c.sb.auth.signOut(); location.href = "auth.html?mode=reset"; },
     "add-past": () => openSheet("Add a past project", `<form data-fx-form="add-past">${fld("Project name", inp("name", { req: true, max: 100 }))}${fld("Client", inp("client", { max: 100 }))}${fld("Year", inp("year", { type: "number", min: 1990, step: 1 }))}${fld("What you delivered", area("description", { max: 400 }))}<button class="btn-light" type="submit" style="width:100%">Add project</button></form>`),
     "del-past": async (c, el) => { const list = [...(c.profile.past_projects_json || [])]; list.splice(+el.dataset.i, 1); await save(c, { past_projects_json: list }); await refreshMe(); },
@@ -413,9 +419,14 @@
     const it = S.map(data), vs = data.verification_status === "verified", me = window.APP.state.me;
     openSheet(it.name, `${it.cover ? `<div class="cover-prev" style="background-image:url('${esc(it.cover)}');margin-bottom:12px"></div>` : ""}<div class="pv"><span class="av lg" ${it.image ? `style="background-image:url('${esc(it.image)}')"` : ""}>${it.image ? "" : esc(initials(it.name))}</span><h3>${esc(it.name)} ${vs ? `<span class="pill ok">Verified</span>` : ""}</h3><p class="cap2">${esc(it.tag)} · ${esc(it.place)}</p><p>${esc(it.desc)}</p></div>
       <div class="stats">${it.stats.map(([n, l]) => `<div class="stat"><b>${esc(n)}</b><small>${esc(l)}</small></div>`).join("")}</div>
-      ${me?.role ? (id === c.uid ? `<p class="cap2" style="margin-top:12px">This is you.</p>` : `<button class="btn-light" style="width:100%;margin-top:14px" data-fx="message" data-id="${esc(id)}" data-name="${esc(it.name)}">Message</button>`) : `<button class="btn-light" style="width:100%;margin-top:14px" data-action="signin">Sign in to message</button>`}`);
+      ${me?.role ? (id === c.uid ? `<p class="cap2" style="margin-top:12px">This is you.</p>` : `<button class="btn-light" style="width:100%;margin-top:14px" data-fx="message" data-id="${esc(id)}" data-name="${esc(it.name)}">Message</button><div class="safety-row"><button class="btn-dark sm" data-fx="report-member" data-id="${esc(id)}" data-name="${esc(it.name)}">Report</button><button class="btn-dark sm" data-fx="block-member" data-id="${esc(id)}" data-name="${esc(it.name)}">Block</button></div>`) : `<button class="btn-light" style="width:100%;margin-top:14px" data-action="signin">Sign in to message</button>`}`);
   }
-  window.FEAT = { openCard, openSheet, closeSheet, upload, publicUrl, signedUrl, fld, inp, area, sel, chk, rpc, fail, busyBtn };
+  // Blocked people: hidden from Discover and chats, and the database stops messages both ways.
+  async function loadBlocks() {
+    try { const l = (await window.BX.sb.rpc("my_blocks")).data || []; window.BX.blocked = new Set(l.map((b) => b.id)); return l; } catch { window.BX.blocked = window.BX.blocked || new Set(); return []; }
+  }
+  const REPORT_CATS = [["scam", "Scam or asking for money outside BAID X"], ["harassment", "Harassment or threats"], ["fake_profile", "Fake profile or pretending to be someone"], ["inappropriate", "Offensive photos or words"], ["spam", "Spam"], ["other", "Something else"]];
+  window.FEAT = { loadBlocks, openCard, openSheet, closeSheet, upload, publicUrl, signedUrl, fld, inp, area, sel, chk, rpc, fail, busyBtn };
 
   /* ---------- events ---------- */
   document.addEventListener("click", async (e) => {
@@ -463,6 +474,12 @@
         if (re.error) throw new Error("Your current password isn't right.");
         const { error } = await c.sb.auth.updateUser({ password: d.pw }); if (error) throw error;
         closeSheet(); c.toast("Password updated");
+      }
+      else if (k === "report-member") {
+        await rpc(c, "report_member", { p_target: d.id, p_category: d.category, p_notes: d.notes || "", p_message: null });
+        if (d.block) { await rpc(c, "block_user", { p_user: d.id }); await loadBlocks(); }
+        closeSheet(); c.toast(d.block ? "Report sent and person blocked. Thank you." : "Report sent. Thank you.");
+        if (d.block) { if (/^#\/chat\//.test(location.hash)) c.go("chats"); else window.APP.route(); }
       }
       else if (k === "delete-account") {
         if (d.confirm.trim().toUpperCase() !== "DELETE") throw new Error("Type DELETE to confirm.");

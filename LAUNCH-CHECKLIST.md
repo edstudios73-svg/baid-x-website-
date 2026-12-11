@@ -80,3 +80,14 @@ Environment Variables (Production), never in the code.
   `MESSAGING_BROADCAST_MAX` (500 per SMS/WhatsApp announcement), `MESSAGING_EMAIL_BROADCAST_MAX` (300),
   `MESSAGING_AUTO_DAILY_CAP` (100 welcome texts a day).
 - Zend sends only: it does not receive replies, so WhatsApp replies and incoming emails do not reach BAID X.
+
+## Google Play and App Store
+
+The full pack (listing text, data safety and App Privacy answers, content rating, review notes, encryption answer, step-by-step publishing) is in the app repo at `docs/STORE-LISTING.md`. App ID on both stores: `com.baidx.app`.
+
+- [ ] Keep the Android upload key `baidx-upload.jks` and its passwords in a password manager plus an offline copy. Never put them in GitHub.
+- [ ] Google Play Console account (USD 25). A new personal account must run a 14-day closed test with 12 testers first; an organization account (D-U-N-S number) skips it.
+- [ ] Apple Developer Program (USD 99 a year), register `com.baidx.app`, create the app in App Store Connect.
+- [ ] iOS builds need a Mac: connect the app repo to Codemagic and run the `ios-release` workflow (`codemagic.yaml`).
+- [ ] Create a reviewer member account (not staff) and put its sign-in in both consoles.
+- [ ] Store apps don't sell plans, boosts or verification (website only). Keep it that way unless Play Billing and Apple in-app purchase are added.

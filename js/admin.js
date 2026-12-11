@@ -259,7 +259,7 @@
 
     async reports() {
       const l = await rpc("admin_reports");
-      return table(["Report", "Category", "Status", "Filed by", "Actions"], l.map((r) => `<tr><td><b>${esc(r.title || "Report")}</b><div class="mut">${esc(r.notes || "")}</div>${r.resolution ? `<div class="mono">Resolution: ${esc(r.resolution)}</div>` : ""}</td><td>${esc(pretty(r.category))}<div class="mono">${esc(pretty(r.target_type))}</div></td><td>${stPill(r.status)}</td><td>${esc(r.reporter)}<div class="mono">${esc(ago(r.created_at))}</div></td><td>${["open", "reviewing"].includes(r.status) ? `<button class="btn gh" data-rep="reviewing" data-id="${esc(r.id)}">Review</button><button class="btn ap" data-rep="resolved" data-id="${esc(r.id)}">Resolve</button><button class="btn gh" data-rep="dismissed" data-id="${esc(r.id)}">Dismiss</button>` : "—"}</td></tr>`), "No reports filed yet.");
+      return table(["Report", "Category", "Status", "Filed by", "Actions"], l.map((r) => `<tr><td><b>${esc(r.title || "Report")}</b><div class="mut">${esc(r.notes || "")}</div>${r.resolution ? `<div class="mono">Resolution: ${esc(r.resolution)}</div>` : ""}</td><td>${esc(pretty(r.category))}<div class="mono">${esc(pretty(r.target_type))}</div>${r.target ? `<div class="mono">About: ${esc(r.target)}</div>` : ""}</td><td>${stPill(r.status)}</td><td>${esc(r.reporter)}<div class="mono">${esc(ago(r.created_at))}</div></td><td>${["open", "reviewing"].includes(r.status) ? `<button class="btn gh" data-rep="reviewing" data-id="${esc(r.id)}">Review</button><button class="btn ap" data-rep="resolved" data-id="${esc(r.id)}">Resolve</button><button class="btn gh" data-rep="dismissed" data-id="${esc(r.id)}">Dismiss</button>` : "—"}</td></tr>`), "No reports filed yet.");
     },
 
     async analytics() {

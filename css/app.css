@@ -526,3 +526,10 @@ body.sx-open { overflow: hidden; }
 /* Destructive confirm (Delete account) */
 .btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border: 1px solid rgba(255, 92, 92, .45); border-radius: 999px; background: rgba(255, 92, 92, .14); color: #ff6b6b; font: inherit; font-weight: 600; cursor: pointer; }
 .btn-danger:disabled { opacity: .6; cursor: default; }
+
+/* Report and block */
+.safety-row { display: flex; gap: 10px; margin-top: 10px; }
+.safety-row > * { flex: 1; }
+.safety-list { display: grid; gap: 8px; }
+.safety-list .acc-row { width: 100%; text-align: left; }
+.safety-list .acc-row .btn-dark { flex: none; }
