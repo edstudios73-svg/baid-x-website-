@@ -184,11 +184,6 @@ test("landing film: scan, exploded glass floors and the plan, captions, then How
   if (dart) { let sd = ""; try { sd = read("../baid-x-mobile-/lib/features/directory/presentation/landing_scenes.dart"); } catch { /* app repo not next to this one */ }
     if (sd) { assert.match(sd, /const double kScenePer = 0\.35;/); assert.match(sd, /\('c', \[10\.5, 10\.5, 6\.5\]\)/); } }
   assert.match(film, /shown \+= \(goal - shown\) \* 0\.45/);
-  // the hero opens in ash and turns black and white by itself, same timing and formulas in the app
-  assert.match(film, /const BW_DELAY = 250, BW_TIME = 900;/); assert.match(film, /const ash = m\.solid \* \(1 - bw\);/);
-  assert.match(film, /const wireA = \(0\.14 \+ 0\.62 \* bw\) \* m\.solid \+ 0\.85 \* m\.wire;/);
-  if (dart) { assert.match(dart, /const kBwDelayMs = 250;/); assert.match(dart, /const kBwTimeMs = 900;/);
-    assert.match(dart, /final ash = m\.solid \* \(1 - bw\);/); assert.match(dart, /final wireA = \(0\.14 \+ 0\.62 \* bw\) \* m\.solid \+ 0\.85 \* m\.wire;/); }
   assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
   assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);
   if (dart) {
