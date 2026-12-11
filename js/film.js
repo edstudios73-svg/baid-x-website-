@@ -1,7 +1,8 @@
 /* BAID X landing film: one continuous scene driven by scroll, the same as the app's
    lib/features/directory/presentation/landing_film.dart (keep the two in step).
 
-   A building site at dusk (solid, shaded). A line of light scans down it and leaves a
+   A building site at dusk (solid, shaded), opening in ash and turning black and white
+   within a second of loading. A line of light scans down it and leaves a
    white wireframe; the floors lift apart into an exploded view with glass panels, come
    back together, and the camera settles over the ground floor plan in glowing white
    lines on black. Captions come in word by word over each part. The model comes from
@@ -49,6 +50,13 @@
   const fLv = F.map((q) => level((q[0] + q[3] + q[6] + q[9]) / 4, (q[1] + q[4] + q[7] + q[10]) / 4, (q[2] + q[5] + q[8] + q[11]) / 4));
   const LIFT = 2.6;
 
+  /* ---------- the opening: ash to black and white ----------
+     The first screen opens in ash (a grey dusk sky over a grey shaded building) and, within
+     a second of loading, moves by itself to the landing's black and white: the sky goes
+     black, the building darkens and its edges turn to white lines. bw runs 0 -> 1. */
+  const BW_DELAY = 250, BW_TIME = 900;
+  let bw = calm ? 1 : 0;
+
   /* ---------- drawing ---------- */
   let W = 0, H = 0, dpr = 1;
   const size = () => {
@@ -87,14 +95,15 @@
     };
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // background: dusk -> black
+    // background: ash dusk -> black (on load, then as the film moves on)
+    const ash = m.solid * (1 - bw);
     ctx.globalAlpha = 1; ctx.fillStyle = "#060606"; ctx.fillRect(0, 0, W, H);
-    if (m.solid > 0.01) {
+    if (ash > 0.01) {
       const hy = cy - focal * Math.tan(pitch);
       const g = ctx.createLinearGradient(0, 0, 0, H);
       const h = clamp(hy / H, 0.02, 0.98);
       g.addColorStop(0, "#1c1d20"); g.addColorStop(h * 0.7, "#2f3034"); g.addColorStop(h, "#5d5e63"); g.addColorStop(Math.min(1, h + 0.02), "#1a1a1c"); g.addColorStop(1, "#0b0b0c");
-      ctx.globalAlpha = m.solid; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = ash; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const pool = ctx.createRadialGradient(W * 0.3, hy, 0, W * 0.3, hy, Math.max(W, H) * 0.6);
       pool.addColorStop(0, "rgba(255,255,255,0.16)"); pool.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H);
@@ -102,7 +111,7 @@
     const inkCol = "#ffffff";
 
     // ground grid
-    const gridA = 0.06 * m.solid + 0.24 * m.wire + 0.12 * m.plan;
+    const gridA = (0.06 + 0.14 * bw) * m.solid + 0.24 * m.wire + 0.12 * m.plan;
     if (gridA > 0.01) {
       ctx.globalAlpha = gridA; ctx.strokeStyle = inkCol; ctx.lineWidth = 1; ctx.beginPath();
       for (let x = -14; x <= 30; x += 2) { const s = seg([x, 0, -14], [x, 0, 22]); if (s) { ctx.moveTo(...s[0]); ctx.lineTo(...s[1]); } }
@@ -125,7 +134,7 @@
         const mx = (q[0] + q[6]) / 2 - eye[0], my = (q[1] + q[7]) / 2 - eye[1], mz = (q[2] + q[8]) / 2 - eye[2];
         if (nx * mx + ny * my + nz * mz > 0) { nx = -nx; ny = -ny; nz = -nz; }
         const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-        list.push([(vs[0][2] + vs[1][2] + vs[2][2] + vs[3][2]) / 4, vs.map(screen), Math.round(34 + lit * 150 + (ny > 0.9 ? 18 : 0)), lit]);
+        list.push([(vs[0][2] + vs[1][2] + vs[2][2] + vs[3][2]) / 4, vs.map(screen), Math.round(mix(34 + lit * 150 + (ny > 0.9 ? 18 : 0), 10 + lit * 46 + (ny > 0.9 ? 6 : 0), bw)), lit]);
       });
       list.sort((a, b) => b[0] - a[0]);
       const quadPath = (s) => { ctx.beginPath(); ctx.moveTo(...s[0]); ctx.lineTo(...s[1]); ctx.lineTo(...s[2]); ctx.lineTo(...s[3]); ctx.closePath(); };
@@ -140,11 +149,11 @@
     }
 
     // wireframe, lifted floor by floor in the exploded view
-    const wireA = 0.14 * m.solid + 0.85 * m.wire;
+    const wireA = (0.14 + 0.62 * bw) * m.solid + 0.85 * m.wire;
     const scanY = mix(8.5, -0.5, clamp((t - 0.14) / 0.2)); // the line of light, top to bottom
     if (wireA > 0.01 || m.glow > 0.01) {
       const glow = [[], [], []];
-      ctx.globalAlpha = wireA; ctx.strokeStyle = m.solid > 0.5 ? "#d9d9dc" : inkCol; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.globalAlpha = wireA; ctx.strokeStyle = m.solid > 0.5 && bw < 0.5 ? "#d9d9dc" : inkCol; ctx.lineWidth = 1; ctx.beginPath();
       E.forEach((e, i) => {
         const o = eLv[i] * LIFT * m.explode;
         const sg = seg([e[0], e[1] + o, e[2]], [e[3], e[4] + o, e[5]]);
@@ -220,5 +229,14 @@
   addEventListener("scroll", paint, { passive: true });
   addEventListener("resize", () => { size(); frame(shown); paint(); });
   size(); frame(0); captions(0); paint();
-  window.BX_FILM_FRAME = (t) => { goal = shown = t; frame(t); captions(t); }; // for screenshots and tests
+  if (!calm) {
+    const start = performance.now() + BW_DELAY;
+    const turn = (now) => {
+      bw = smooth(0, 1, (now - start) / BW_TIME);
+      if (live()) frame(shown);
+      if (bw < 1) requestAnimationFrame(turn);
+    };
+    requestAnimationFrame(turn);
+  }
+  window.BX_FILM_FRAME = (t, b = bw) => { bw = b; goal = shown = t; frame(t); captions(t); }; // for screenshots and tests
 })();
