@@ -7,7 +7,7 @@ const { request } = require("./client");
 const { MessagingError } = require("./errors");
 const { normalizeGhanaPhone } = require("./phone");
 
-const APP = "BAID X";
+const APP = "baid_x"; // an identifier, as in Zend's examples (no spaces)
 const EXPIRY_MIN = 5, LENGTH = 6;
 
 async function sendOne(phone, channel) {
@@ -25,8 +25,12 @@ async function generateOtp({ to }) {
   const channels = cfg().otpChannels;
   const results = await Promise.allSettled(channels.map((c) => sendOne(phone, c)));
   const sent = [], failed = [];
-  results.forEach((r, i) => { if (r.status === "fulfilled") sent.push({ channel: channels[i], otpId: r.value }); else failed.push({ channel: channels[i], kind: (r.reason && r.reason.kind) || "ERROR" }); });
-  if (!sent.length) { const e = results[0].reason; throw e instanceof MessagingError ? e : new MessagingError("UNEXPECTED", 0, "no channel accepted the code"); }
+  results.forEach((r, i) => { if (r.status === "fulfilled") sent.push({ channel: channels[i], otpId: r.value }); else failed.push({ channel: channels[i], kind: (r.reason && r.reason.kind) || "ERROR", status: (r.reason && r.reason.status) || 0, detail: (r.reason && r.reason.detail) || "" }); });
+  if (!sent.length) {
+    const r0 = results[0].reason, e = r0 instanceof MessagingError ? r0 : new MessagingError("UNEXPECTED", 0, "no channel accepted the code");
+    e.failed = failed; // Zend's own reason per channel (scrubbed), for the audit log
+    throw e;
+  }
   return { otpId: sent[0].otpId, sent, failed };
 }
 

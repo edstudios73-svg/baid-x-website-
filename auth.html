@@ -106,7 +106,7 @@
         <input class="field" id="siPass" type="password" autocomplete="current-password" placeholder="Password" />
         <button type="button" class="eye" data-eye aria-label="Show password"></button>
       </div>
-      <button class="btn-text left" id="forgot">Forgot password?</button>
+      <div class="si-links"><button class="btn-text left" id="forgot">Forgot password?</button><button class="btn-text left" id="codeSignin">Sign in with a code instead</button></div>
       <p class="err" id="siErr" role="alert"></p>
       <div class="foot">
         <button class="btn-primary wide" id="doSignin">Sign in</button>
@@ -117,7 +117,12 @@
     <section class="view" id="v-phone">
       <h1 class="h1" id="phoneTitle">Phone number</h1>
       <p class="sub" id="phoneSub">We'll send a code to this number by SMS and WhatsApp.</p>
-      <div class="field-row">
+      <div class="seg" id="viaSeg" hidden>
+        <button class="on" data-via="phone">Phone</button>
+        <button data-via="email">Email</button>
+      </div>
+      <input class="field" id="emailIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" hidden />
+      <div class="field-row" id="phoneRow">
         <button class="cc" type="button" data-cc><svg class="flag" viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="5" fill="#ce1126"/><rect y="5" width="22" height="5" fill="#fcd116"/><rect y="10" width="22" height="5" fill="#006b3f"/><path d="M11 5.4l.9 2.7h2.8l-2.3 1.7.9 2.7L11 10.8l-2.3 1.7.9-2.7-2.3-1.7h2.8z" fill="#000" transform="scale(.9) translate(1.2 .1)"/></svg> <span>+233</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0201234567" />
       </div>
@@ -129,7 +134,7 @@
     <section class="view" id="v-code">
       <div class="code-art" aria-hidden="true"><i class="disc"></i><i class="ph"><i></i></i><i class="msg"><b>*</b><b>*</b><b>*</b></i></div>
       <h1 class="h1">Confirmation</h1>
-      <p class="sub" id="codeSub">Enter the 6-digit code sent to your phone by SMS or WhatsApp.</p>
+      <p class="sub" id="codeSub">Enter the 6-digit code we sent you.</p>
       <div class="otp" id="otp"></div>
       <p class="err center" id="codeErr" role="alert"></p>
       <button class="btn-text" id="resend">Resend code</button>

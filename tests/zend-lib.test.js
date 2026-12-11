@@ -76,7 +76,7 @@ test("OTP: one send per channel (SMS and WhatsApp by default) with Zend's fields
   env(LIVE); let n = 0; let calls = install([[() => true, () => reply(200, { id: `otp_${++n}`, status: "sent" })]]);
   const g = await generateOtp({ to: "0552148347" });
   assert.deepEqual(calls.map((c) => c.body.channel).sort(), ["sms", "whatsapp"]);
-  assert.deepEqual(calls[0].body, { phone_number: "+233552148347", app: "BAID X", channel: calls[0].body.channel, expiry: 5, length: 6 });
+  assert.deepEqual(calls[0].body, { phone_number: "+233552148347", app: "baid_x", channel: calls[0].body.channel, expiry: 5, length: 6 });
   assert.equal(g.sent.length, 2); assert.deepEqual(g.failed, []); assert.ok(g.otpId);
   // WhatsApp refused (not connected) -> SMS still counts, the failure is reported
   env(LIVE); calls = install([[(u, o) => JSON.parse(o.body).channel === "whatsapp", reply(400, { message: "WhatsApp not connected" })], [() => true, reply(200, { id: "otp_s" })]]);

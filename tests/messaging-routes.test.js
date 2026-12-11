@@ -87,7 +87,7 @@ test("phone auth is OFF by default: config says disabled, start/verify refuse, n
 test("start: invalid phone / purpose rejected; rate limit -> 429 with Retry-After and no provider call", async () => {
   env(LIVE); let calls = install([rl(true), [() => true, reply(200, {})]]);
   assert.equal((await post(start, { phone: "123", purpose: "signup" })).status, 400);
-  assert.equal((await post(start, { phone: "0552148347", purpose: "login" })).status, 400);
+  assert.equal((await post(start, { phone: "0552148347", purpose: "hack" })).status, 400);
   calls = install([rl(false), [(u) => has(u, "auth_user_by_phone"), reply(200, null)], audit]);
   const r = await post(start, { phone: "0552148347", purpose: "signup" });
   assert.equal(r.status, 429); assert.equal(r.headers["retry-after"], "120"); assert.ok(!calls.some((c) => has(c.url, "/otp/send")));
@@ -102,7 +102,7 @@ test("start (signup): sends via provider, stores only otp_id (no code), answers 
   assert.deepEqual(ins.body.map((x) => x.otp_id).sort(), ["77", "78"]);
   const sends = calls.filter((c) => has(c.url, "zend.test/otp/send")).map((c) => c.body); // Zend makes and sends each code; BAID X never sees them
   assert.deepEqual(sends.map((b) => b.channel).sort(), ["sms", "whatsapp"]);
-  assert.deepEqual(sends[0], { phone_number: "+233552148347", app: "BAID X", channel: sends[0].channel, expiry: 5, length: 6 });
+  assert.deepEqual(sends[0], { phone_number: "+233552148347", app: "baid_x", channel: sends[0].channel, expiry: 5, length: 6 });
 });
 test("start (signup) for an existing number -> 409; (reset) for unknown number -> identical 200, nothing sent (no enumeration)", async () => {
   env(LIVE); let calls = install([rl(), [(u) => has(u, "auth_user_by_phone"), reply(200, "uuid-1")], audit]);
@@ -485,15 +485,16 @@ const pwReq = (over = {}, headers = { authorization: "Bearer t" }) => ({ method:
 const meRoute = [(u) => has(u, "/auth/v1/user"), reply(200, { id: "u-1" })];
 const unused = (rows = [{ otp_id: "77" }]) => [(u, o) => has(u, "sasusync_otp_requests?user_id=") && o.method === "GET", reply(200, rows)];
 const claimPw = (rows = [{ otp_id: "77" }]) => [(u, o) => has(u, "sasusync_otp_requests?otp_id=") && o.method === "PATCH", reply(200, rows)];
+const noEmail = [(u) => has(u, "email_otp_requests"), reply(200, [])];
 const putUser = (okk = true) => [(u, o) => has(u, "/auth/v1/admin/users/u-1") && o.method === "PUT", okk ? reply(200, {}) : reply(500, {})];
 test("set password: flag off 503; no token 401; weak passwords 400; none of them touch the account", async () => {
   env(); let calls = install([[() => true, reply(200, {})]]); assert.equal((await run(setpw, pwReq())).status, 503); assert.equal(calls.length, 0);
-  env(LIVE); calls = install([meRoute, rl(), unused(), claimPw(), putUser(), aud]); assert.equal((await run(setpw, pwReq({}, {}))).status, 401);
+  env(LIVE); calls = install([meRoute, noEmail, rl(), unused(), claimPw(), putUser(), aud]); assert.equal((await run(setpw, pwReq({}, {}))).status, 401);
   for (const weak of ["short1A", "alllowercase1", "NoNumbersHere!", "12345678", "abcdefgh", "x".repeat(80) + "A1", "", null]) assert.equal((await run(setpw, pwReq({ password: weak }))).status, 400, String(weak));
   assert.ok(!calls.some((c) => c.method === "PUT"));
 });
 test("set password: a verified session sets the password via the admin API (no 'current password' needed), once only", async () => {
-  env(LIVE); const calls = install([meRoute, rl(), unused(), claimPw(), putUser(), aud]);
+  env(LIVE); const calls = install([meRoute, noEmail, rl(), unused(), claimPw(), putUser(), aud]);
   const r = await run(setpw, pwReq()); assert.equal(r.status, 200);
   assert.deepEqual(calls.find((c) => c.method === "PUT").body, { password: "Aadmin123.com" });
   assert.ok(calls.findIndex((c) => c.method === "PATCH" && has(c.url, "otp_id=")) < calls.findIndex((c) => c.method === "PUT"), "the one-time claim comes before the change");
@@ -501,17 +502,17 @@ test("set password: a verified session sets the password via the admin API (no '
   assert.ok(!JSON.stringify(r.json).includes("Aadmin") && !JSON.stringify(calls.filter((c) => has(c.url, "audit_logs"))).includes("Aadmin"));
 });
 test("set password: refused without a recent unused verification (403), or when the claim is lost (409); a failed change releases the claim", async () => {
-  env(LIVE); let calls = install([meRoute, rl(), unused([]), claimPw(), putUser(), aud]); assert.equal((await run(setpw, pwReq())).status, 403); assert.ok(!calls.some((c) => c.method === "PUT"));
-  calls = install([meRoute, rl(), unused(), claimPw([]), putUser(), aud]); assert.equal((await run(setpw, pwReq())).status, 409); assert.ok(!calls.some((c) => c.method === "PUT"));
+  env(LIVE); let calls = install([meRoute, noEmail, rl(), unused([]), claimPw(), putUser(), aud]); assert.equal((await run(setpw, pwReq())).status, 403); assert.ok(!calls.some((c) => c.method === "PUT"));
+  calls = install([meRoute, noEmail, rl(), unused(), claimPw([]), putUser(), aud]); assert.equal((await run(setpw, pwReq())).status, 409); assert.ok(!calls.some((c) => c.method === "PUT"));
   const since = calls.find((c) => has(c.url, "verified_at=gte")); assert.ok(since && has(since.url, "status=eq.verified"));
-  calls = install([meRoute, rl(), unused(), claimPw(), putUser(false), aud]); assert.equal((await run(setpw, pwReq())).status, 502);
+  calls = install([meRoute, noEmail, rl(), unused(), claimPw(), putUser(false), aud]); assert.equal((await run(setpw, pwReq())).status, 502);
   assert.ok(calls.some((c) => c.method === "PATCH" && c.body && c.body.password_set_at === null), "claim released so they can retry");
   install([[(u) => has(u, "/auth/v1/user"), reply(401, {})], rl(), unused(), claimPw(), putUser()]); assert.equal((await run(setpw, pwReq())).status, 401);
-  install([meRoute, rl(false), unused(), claimPw(), putUser()]); assert.equal((await run(setpw, pwReq())).status, 429);
+  install([meRoute, noEmail, rl(false), unused(), claimPw(), putUser()]); assert.equal((await run(setpw, pwReq())).status, 429);
 });
 test("set password UI: phone accounts use the server route for sign-up AND reset; native updateUser only when phone auth is off", () => {
   const a = require("node:fs").readFileSync(require.resolve("../js/auth.js"), "utf8");
-  assert.ok(/async function savePassword/.test(a) && a.includes("/api/auth/phone/password") && /if \(!phoneApi\) return sb\.auth\.updateUser\(\{ password \}\)/.test(a));
+  assert.ok(/async function savePassword/.test(a) && a.includes("/api/auth/phone/password") && /if \(!phoneApi && !emailApi\) return sb\.auth\.updateUser\(\{ password \}\)/.test(a));
   assert.equal((a.match(/sb\.auth\.updateUser\(\{ password/g) || []).length, 1, "only the fallback inside savePassword");
 });
 
@@ -522,5 +523,5 @@ test("phone-auth dispatcher: one function serves start/verify/login/password; un
   assert.equal((await run(d, { method: "POST", query: { op: "verify" }, body: {} })).status, 503);     // phone auth is off -> verify.js answers
   for (const op of ["nope", "constructor", "__proto__", "toString", undefined, ""]) assert.equal((await run(d, { method: "POST", query: { op }, body: {} })).status, 404, String(op));
   const fs = require("node:fs"); const fns = []; (function walk(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = dir + "/" + e.name; if (e.isDirectory()) { if (!e.name.startsWith("_")) walk(p); } else if (p.endsWith(".js")) fns.push(p); } })(require("node:path").join(__dirname, "../api"));
-  assert.ok(fns.length <= 12, `Vercel Hobby allows at most 12 functions, found ${fns.length}: ${fns.join(", ")}`);
+  assert.ok(fns.length >= 13); // the Cloudflare Worker has no per-function cap (Vercel's 12 no longer applies)
 });

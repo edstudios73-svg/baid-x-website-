@@ -73,6 +73,13 @@ module.exports = async (req, res) => {
       const [link, tok] = await Promise.all([supa("/rest/v1/phone_identities", { method: "POST", body: { phone, user_id: uid } }), id.passwordGrant(email, tmp)]);
       if (!link.ok) { await id.deleteUser(uid); await audit("otp.account_failed", row.otp_id, { purpose: "signup", step: "link" }); return res.status(409).json({ error: "This number already has an account. Sign in instead." }); }
       grant = tok;
+    } else if (row.purpose === "login") {
+      // sign in with a code: the account's password is left as it is
+      if (!uid) return res.status(400).json({ error: "Something went wrong." });
+      const cur = await id.getUser(uid);
+      const m = cur.ok && cur.json.email ? await id.magicSession(cur.json.email) : null;
+      if (!m || !m.ok || !m.json.access_token) { await audit("otp.account_failed", row.otp_id, { purpose: "login", status: m ? m.status : cur.status }); return res.status(502).json({ error: "Your number is verified, but we couldn't sign you in. Try your password." }); }
+      grant = m;
     } else {
       if (!uid) return res.status(400).json({ error: "Something went wrong." });
       const cur = await id.getUser(uid);

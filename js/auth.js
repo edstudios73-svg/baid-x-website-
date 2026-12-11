@@ -7,7 +7,7 @@
     { n: "Togo", f: "🇹🇬", d: "228" }, { n: "Burkina Faso", f: "🇧🇫", d: "226" }, { n: "Kenya", f: "🇰🇪", d: "254" },
     { n: "United Kingdom", f: "🇬🇧", d: "44" }, { n: "United States", f: "🇺🇸", d: "1" },
   ];
-  const FLOWS = { signup: ["phone", "code", "name", "cat", "pass"], onboard: ["name", "cat"], reset: ["phone", "code", "pass"] };
+  const FLOWS = { signup: ["phone", "code", "name", "cat", "pass"], onboard: ["name", "cat"], reset: ["phone", "code", "pass"], login: ["phone", "code"] };
   const OTP_LEN = 6;
   const HOME = "index.html#/home";
 
@@ -22,7 +22,7 @@
   // with no group in the link, the page opens on the professional / client entry
   // "Get started" / "Create account" (mode=signup) opens straight on all five account types
   const START = GROUP || params.get("mode") === "signup" ? "type" : "entry";
-  const S = { role: ROLE_KEYS[0], mode: "signup", country: COUNTRIES[0], phone: "", name: "", cat: null, user: null, siMode: "phone", history: [START], view: START, gate: null };
+  const S = { role: ROLE_KEYS[0], mode: "signup", country: COUNTRIES[0], phone: "", name: "", cat: null, user: null, siMode: "phone", via: "phone", email: "", history: [START], view: START, gate: null };
   if (ROLE_KEYS.includes(params.get("role"))) S.role = params.get("role");
 
   /* ---------- navigation ---------- */
@@ -37,7 +37,7 @@
     $("#stepLabel").textContent = idx >= 0 ? `Step ${idx + 1} of ${flow.length}` : "";
     $("#bar").style.width = idx >= 0 ? `${((idx + 1) / flow.length) * 100}%` : "0";
     window.scrollTo(0, 0);
-    const focus = { phone: "#phone", name: "#name", pass: "#pass", signin: S.siMode === "phone" ? "#siPhone" : "#siEmail" }[view];
+    const focus = { phone: S.via === "email" ? "#emailIn" : "#phone", name: "#name", pass: "#pass", signin: S.siMode === "phone" ? "#siPhone" : "#siEmail" }[view];
     if (focus) setTimeout(() => $(focus)?.focus({ preventScroll: true }), 320);
     if (view === "code") setTimeout(() => $$("#otp input")[0]?.focus(), 320);
   }
@@ -139,13 +139,14 @@
     const m = String(err?.message || err || "").toLowerCase();
     if (/provider|sms|twilio|unsupported phone|phone.*not.*enabled/.test(m)) return "Phone sign-up isn't switched on yet.";
     if (/invalid login|invalid credentials/.test(m)) return "Wrong phone, email or password.";
+    if (/email.*(not confirmed|not verified)/.test(m)) return "Confirm your email first, or sign in with a code instead.";
     if (/expired|invalid.*token|token.*invalid/.test(m)) return "That code is wrong or has expired.";
     if (/rate|too many|seconds/.test(m)) return "Too many attempts. Please wait a moment and try again.";
     return err?.message || "Something went wrong. Please try again.";
   }
   // Phone accounts: the server sets the password (Supabase would demand a "current password" a phone user doesn't have).
   async function savePassword(password) {
-    if (!phoneApi) return sb.auth.updateUser({ password });
+    if (!phoneApi && !emailApi) return sb.auth.updateUser({ password });
     const { data: { session } } = await sb.auth.getSession();
     const r = await fetch("/api/auth/phone/password", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token || ""}` }, body: JSON.stringify({ password }) });
     const j = await r.json().catch(() => ({}));
@@ -165,33 +166,66 @@
   /* ---------- 1. phone ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduced = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The code step: by phone (SMS and WhatsApp together) or by email, for sign-up, sign-in with a code, and password reset.
+  const SUBS = {
+    signup: { phone: "We'll send a code to this number by SMS and WhatsApp.", email: "We'll email you a code to confirm this address." },
+    reset: { phone: "We'll send a code by SMS and WhatsApp to the number on your account.", email: "We'll email a code to the address on your account." },
+    login: { phone: "We'll send a code by SMS and WhatsApp to the number on your account.", email: "We'll email a code to the address on your account." },
+  };
+  const emailOk = (e) => /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(String(e).trim());
+  function contact() { return S.via === "email" ? (emailOk($("#emailIn").value) ? $("#emailIn").value.trim().toLowerCase() : null) : toE164($("#phone").value); }
   function resetPhoneView() {
-    const reset = S.mode === "reset";
-    $("#phoneTitle").textContent = reset ? "Reset password" : "Phone number";
-    $("#phoneSub").textContent = reset ? "We'll send a code by SMS and WhatsApp to the number on your account." : "We'll send a code to this number by SMS and WhatsApp.";
+    if (!emailApi) S.via = "phone";
+    const m = SUBS[S.mode] ? S.mode : "signup";
+    $("#phoneTitle").textContent = m === "reset" ? "Reset password" : m === "login" ? "Sign in with a code" : S.via === "email" ? "Your email" : "Phone number";
+    $("#phoneSub").textContent = SUBS[m][S.via];
+    $("#viaSeg").hidden = !emailApi;
+    $$("#viaSeg button").forEach((x) => x.classList.toggle("on", x.dataset.via === S.via));
+    $("#phoneRow").hidden = S.via !== "phone"; $("#emailIn").hidden = S.via !== "email";
+    $("#phoneErr").textContent = ""; checkContact();
   }
-  $("#phone").addEventListener("input", () => { const ok = !!toE164($("#phone").value); $("#phoneNext").disabled = !ok; $("#phoneErr").textContent = ""; $("#phone").closest(".field-row").classList.toggle("valid", ok); });
-  $("#phone").addEventListener("keydown", (e) => e.key === "Enter" && !$("#phoneNext").disabled && $("#phoneNext").click());
+  function checkContact() {
+    const ok = !!contact(); $("#phoneNext").disabled = !ok;
+    $("#phone").closest(".field-row").classList.toggle("valid", S.via === "phone" && ok);
+  }
+  $("#viaSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-via]"); if (!b) return;
+    S.via = b.dataset.via; resetPhoneView(); setTimeout(() => $(S.via === "email" ? "#emailIn" : "#phone").focus(), 50);
+  });
+  $("#phone").addEventListener("input", () => { $("#phoneErr").textContent = ""; checkContact(); });
+  $("#emailIn").addEventListener("input", () => { $("#phoneErr").textContent = ""; checkContact(); });
+  ["#phone", "#emailIn"].forEach((q) => $(q).addEventListener("keydown", (e) => e.key === "Enter" && !$("#phoneNext").disabled && $("#phoneNext").click()));
   $("#phoneNext").addEventListener("click", async () => {
-    const phone = toE164($("#phone").value); if (!phone) return;
+    const to = contact(); if (!to) return;
     setBusy($("#phoneNext"), true, "Continue");
     moment("sending");
-    const [ok] = await Promise.all([sendCode(phone), wait(reduced() ? 0 : 900)]); // the dots show for a beat, so a fast network doesn't flash
+    const [ok] = await Promise.all([sendCode(to), wait(reduced() ? 0 : 900)]); // the dots show for a beat, so a fast network doesn't flash
     moment(null);
     setBusy($("#phoneNext"), false, "Continue");
-    if (ok) { S.phone = phone; prepCode(); show("code"); }
+    if (ok) { if (S.via === "email") S.email = to; else S.phone = to; prepCode(); show("code"); }
   });
+  const purpose = () => (S.mode === "reset" ? "reset" : S.mode === "login" ? "login" : "signup");
+  // Email codes work once Zend email is live; the server says so.
+  let emailApi = false;
+  fetch("/api/auth/email/start").then((r) => r.json()).then((j) => { emailApi = j && j.enabled === true; if (S.view === "phone") resetPhoneView(); }).catch(() => {});
   // Phone codes go through Zend only when the server says so (flag off by default); otherwise the original path is untouched.
   let phoneApi = false;
   fetch("/api/auth/phone/start").then((r) => r.json()).then((j) => { phoneApi = j && j.enabled === true; }).catch(() => {});
-  async function sendCode(phone) {
+  async function sendCode(to) {
+    if (S.via === "email") {
+      const r = await fetch("/api/auth/email/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: to, purpose: purpose() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { $("#phoneErr").textContent = j.error || "We couldn't email the code. Try again shortly."; return false; }
+      return true;
+    }
+    const phone = to;
     if (phoneApi) {
-      const r = await fetch("/api/auth/phone/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, purpose: S.mode === "reset" ? "reset" : "signup" }) });
+      const r = await fetch("/api/auth/phone/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, purpose: purpose() }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { $("#phoneErr").textContent = j.error || "We couldn't send the code. Try again shortly."; return false; }
       return true;
     }
-    const { error } = await sb.auth.signInWithOtp({ phone, options: { shouldCreateUser: S.mode !== "reset" } });
+    const { error } = await sb.auth.signInWithOtp({ phone, options: { shouldCreateUser: S.mode === "signup" } });
     if (error) { $("#phoneErr").textContent = friendly(error); return false; }
     return true;
   }
@@ -204,7 +238,7 @@
   function otpValue() { return $$("#otp input").map((i) => i.value).join(""); }
   function prepCode() {
     buildOtp(); $("#codeErr").textContent = ""; $("#codeNext").disabled = true;
-    $("#codeSub").textContent = `Enter the 6-digit code sent to ${shownPhone()} by SMS or WhatsApp. Either code works.`;
+    $("#codeSub").textContent = S.via === "email" ? `Enter the 6-digit code we emailed to ${S.email}. If it isn't in your inbox, check spam.` : `Enter the 6-digit code sent to ${shownPhone()} by SMS or WhatsApp. Either code works.`;
     const art = $(".code-art"); art.classList.remove("go"); void art.offsetWidth; art.classList.add("go");
     startResend();
   }
@@ -213,7 +247,7 @@
     resendTimer = setInterval(() => { resendLeft--; paintResend(); if (resendLeft <= 0) clearInterval(resendTimer); }, 1000);
   }
   function paintResend() { const b = $("#resend"); b.disabled = resendLeft > 0; b.textContent = resendLeft > 0 ? `Resend code in ${resendLeft}s` : "Resend code"; }
-  $("#resend").addEventListener("click", async () => { if (await sendCode(S.phone)) { toast("New code sent."); startResend(); } else show("phone"); });
+  $("#resend").addEventListener("click", async () => { if (await sendCode(S.via === "email" ? S.email : S.phone)) { toast("New code sent."); startResend(); } else show("phone"); });
   $("#otp").addEventListener("input", (e) => {
     const inputs = $$("#otp input"), i = inputs.indexOf(e.target);
     const digits = e.target.value.replace(/\D/g, "");
@@ -231,6 +265,7 @@
   $("#codeNext").addEventListener("click", verifyCode);
   /* ---- OTP motion: checking wave, wrong-code shake, and the full-screen moments ---- */
   function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch { /* not supported */ } }
+  function shownTarget() { return S.via === "email" ? S.email : shownPhone(); }
   function shownPhone() { return S.phone.replace(/^\+233(\d{2})(\d{3})(\d{4})$/, "+233 $1 $2 $3"); }
   // the screen blurs with bouncing dots while a code is sent or checked; a right code turns a lock into a green check
   function moment(kind) {
@@ -238,7 +273,7 @@
     if (!kind) { m.classList.remove("on"); setTimeout(() => { if (!m.classList.contains("on")) m.hidden = true; }, 320); return; }
     m.hidden = false; m.dataset.kind = kind;
     if (kind !== "ok") $("#momentLabel").textContent = kind === "sending" ? "Sending code\u2026" : "Verifying\u2026";
-    else $("#momentPhone").textContent = `${shownPhone()} is confirmed.`;
+    else $("#momentPhone").textContent = `${shownTarget()} is confirmed.`;
     requestAnimationFrame(() => m.classList.add("on"));
   }
   async function playOk() {
@@ -259,8 +294,10 @@
     if (verifying) return; verifying = true; setBusy($("#codeNext"), true, "Continue"); $("#otp").classList.add("is-checking"); moment("verifying");
     const beat = wait(reduced() ? 0 : 900);
     let data, error;
-    if (phoneApi) {
-      const r = await fetch("/api/auth/phone/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: S.phone, code: otpValue() }) });
+    if (S.via === "email" || phoneApi) {
+      const r = S.via === "email"
+        ? await fetch("/api/auth/email/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: S.email, code: otpValue() }) })
+        : await fetch("/api/auth/phone/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: S.phone, code: otpValue() }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.session) { const x = await sb.auth.setSession({ access_token: j.session.access_token, refresh_token: j.session.refresh_token }); data = x.data; error = x.error; }
       else error = { message: j.error || "That code isn't right." };
@@ -271,7 +308,8 @@
     await playOk(); $("#otp").classList.remove("is-ok"); verifying = false;
     S.user = data.user;
     if (S.mode === "reset") { prepPass(); show("pass"); return; }
-    if (phoneApi && S.mode === "signup") { prepName(); show("name"); return; } // brand-new account: no role yet, skip the lookup
+    if (S.mode === "login") { landSignedIn($("#codeErr")); return; }
+    if ((phoneApi || S.via === "email") && S.mode === "signup") { prepName(); show("name"); return; } // brand-new account: no role yet, skip the lookup
     const me = await loadMe();
     if (me?.role) { location.href = HOME; return; }
     prepName(); show("name");
@@ -349,7 +387,7 @@
     const { data: { session } } = await sb.auth.getSession(); const user = session?.user; // local read: no network round trip
     if (!user) { toast("Your session expired. Please sign in again."); show("type"); return; }
     const phone = user.phone ? `+${String(user.phone).replace(/^\+/, "")}` : S.phone || null; // no phone (Google or email) is stored as "not given"
-    const email = null; // no email is assigned at sign-up: members add their own in Edit profile
+    const email = S.via === "email" && S.email && user.email === S.email ? S.email : null; // only the address they just confirmed with an email code; phone sign-ups add theirs in Edit profile
     const name = S.name, cat = S.cat?.id;
     const rows = {
       worker: { full_name: name, phone_number: phone, primary_job_category_id: cat },
@@ -368,7 +406,7 @@
     // a duplicate is fine only when it is this user's own profile (a retry); otherwise another account holds the number
     if (!error && ins.error) {
       const { data: mine } = await sb.from(ROLES[S.role].table).select("id").eq("id", user.id).maybeSingle();
-      if (!mine) error = { message: "This phone number is already on another BAID X account. Sign in with that number instead." };
+      if (!mine) error = { message: "This phone number or email is already on another BAID X account. Sign in with it instead." };
     }
     if (error) { setBusy(btn, false, label); const m = friendly(error); if (S.view === "pass") $("#passErr").textContent = m; else toast(m); return; }
     location.href = HOME;
@@ -400,24 +438,29 @@
     } else ({ error } = await sb.auth.signInWithPassword(cred));
     setBusy($("#doSignin"), false, "Sign in");
     if (error) { $("#siErr").textContent = friendly(error); return; }
+    landSignedIn($("#siErr"));
+  });
+  // After any sign-in (password or code): the account has to be the type they chose, then home (or finish the profile).
+  async function landSignedIn(errEl) {
     const me = await loadMe();
-    // they chose an account type first, so make sure the account really is that type
-    if (S.intent && me?.role && me.role !== S.role) {
+    const want = S.intent ? S.role : S.gate;
+    if (want && me?.role && me.role !== want) {
       await sb.auth.signOut();
-      $("#siErr").textContent = `That account is a ${ROLES[me.role].label} account. Go back and choose ${ROLES[me.role].label}.`;
-      return;
-    }
-    // signed in from an account-type panel: the account has to be that type
-    if (S.gate && me?.role && me.role !== S.gate) {
-      await sb.auth.signOut();
-      $("#siErr").textContent = `That is a ${ROLES[me.role].label} account. Go back and use ${ROLES[me.role].label} sign in.`;
+      errEl.textContent = `That is a ${ROLES[me.role].label} account. Go back and use ${ROLES[me.role].label} sign in.`;
       return;
     }
     if (me?.role) location.href = HOME; else startOnboard();
-  });
+  }
   $("#siPass").addEventListener("keydown", (e) => e.key === "Enter" && $("#doSignin").click());
+  // "Sign in with a code instead" and "Forgot password?" open the code step on the same tab (phone or email), already filled in
+  function openCodeStep(mode) {
+    S.mode = mode; S.via = S.siMode === "email" && emailApi ? "email" : "phone";
+    if (S.via === "email") $("#emailIn").value = $("#siEmail").value.trim(); else $("#phone").value = $("#siPhone").value;
+    resetPhoneView(); show("phone");
+  }
+  $("#codeSignin").addEventListener("click", () => openCodeStep("login"));
   $("#forgot").addEventListener("click", async () => {
-    if (S.siMode === "phone") { S.mode = "reset"; resetPhoneView(); show("phone"); return; }
+    if (S.siMode === "phone" || emailApi) { openCodeStep("reset"); return; }
     const email = $("#siEmail").value.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return ($("#siErr").textContent = "Enter your email above first.");
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}` });

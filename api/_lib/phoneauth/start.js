@@ -1,5 +1,5 @@
 // GET  /api/auth/phone/start            -> { enabled }   (lets the app know whether to use phone codes)
-// POST /api/auth/phone/start { phone, purpose: "signup"|"reset" } -> sends a code through Zend.
+// POST /api/auth/phone/start { phone, purpose: "signup"|"reset"|"login" } -> sends a code through Zend.
 // Behind MESSAGING_PHONE_AUTH (default OFF). BAID X never sees or stores the code; only the provider's otp_id is kept.
 const { cfg } = require("../messaging/config");
 const { normalizeGhanaPhone, maskPhone } = require("../messaging/phone");
@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
     const phone = normalizeGhanaPhone(req.body && req.body.phone);
     const purpose = req.body && req.body.purpose;
     if (!phone) return res.status(400).json({ error: "Enter a valid Ghana mobile number." });
-    if (purpose !== "signup" && purpose !== "reset") return res.status(400).json({ error: "Unsupported request." });
+    if (purpose !== "signup" && purpose !== "reset" && purpose !== "login") return res.status(400).json({ error: "Unsupported request." });
 
     // rate limits: per number and per IP (fixed windows, stored in the database)
     const [a, b, existing] = await Promise.all([
@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
 
     const userId = existing.ok && typeof existing.json === "string" ? existing.json : null;
     if (purpose === "signup" && userId) return res.status(409).json({ error: "This number already has an account. Sign in instead." });
-    if (purpose === "reset" && !userId) return res.status(200).json({ ok: true, expires_in: 300 }); // no enumeration: look identical, send nothing
+    if (purpose !== "signup" && !userId) return res.status(200).json({ ok: true, expires_in: 300 }); // no enumeration: look identical, send nothing
 
     // Global daily ceiling on real OTP sends (each costs credits). Counted only here, after every cheap check, so it measures actual sends.
     // Default 40/day; the owner can change MESSAGING_OTP_DAILY_CAP in Vercel.
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     try { gen = await generateOtp({ to: phone }); }
     catch (e) {
       const k = e && e.kind;
-      await audit("otp.start_failed", null, { kind: k, purpose, phone: maskPhone(phone) });
+      await audit("otp.start_failed", null, { kind: k, purpose, phone: maskPhone(phone), failed: (e && e.failed) || [{ kind: k, status: e && e.status, detail: e && e.detail }] });
       if (k === "RATE_LIMITED") return res.status(429).json({ error: "Too many codes are being sent right now. Please wait a minute and try again." }); // never auto-generate another
       if (k === "LIVE_DISABLED" || k === "NOT_CONFIGURED") return res.status(503).json({ error: "Phone sign-in isn't available yet." });
       return res.status(502).json({ error: "We couldn't send the code. Try again shortly." });

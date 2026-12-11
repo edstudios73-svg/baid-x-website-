@@ -22,7 +22,7 @@ test("billing: services have real icons, badge colours, and plan cards list thei
 test("email: the internal placeholder is never shown, stored or counted as a real email", () => {
   const c = read("js/common.js"), a = read("js/auth.js"), f = read("js/features.js");
   assert.match(c, /real = \(v\) => [^\n]*\\\.invalid/);
-  assert.match(a, /const email = null; \/\/ no email is assigned at sign-up/, "sign-up never writes an email onto a profile");
+  assert.match(a, /const email = S\.via === "email" && S\.email && user\.email === S\.email \? S\.email : null;/, "sign-up writes only an email confirmed with an email code onto a profile");
   assert.match(c, /user_metadata\?\.email_added/, "only an email the member added is mirrored");
   assert.doesNotMatch(f, /val: c\.me\.session\.user\.email/);
   assert.match(f, /step-email/); assert.match(f, /updateUser\(\{ email, data: \{ email_added: true \} \}/);

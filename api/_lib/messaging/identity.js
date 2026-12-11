@@ -22,6 +22,14 @@ const getUser = (id) => auth(`/admin/users/${encodeURIComponent(id)}`);
 const updateUser = (id, body) => auth(`/admin/users/${encodeURIComponent(id)}`, { method: "PUT", body });
 const deleteUser = (id) => auth(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 const passwordGrant = (email, password) => auth("/token?grant_type=password", { method: "POST", body: { email, password }, anon: true });
+// A session for an existing account WITHOUT touching its password: the server makes a one-time magic-link token (nothing is
+// emailed by Supabase) and redeems it at once. Used for "sign in with a code" and for password resets by code.
+async function magicSession(email) {
+  const g = await auth("/admin/generate_link", { method: "POST", body: { type: "magiclink", email } });
+  const hash = g.ok && g.json && (g.json.hashed_token || (g.json.properties && g.json.properties.hashed_token));
+  if (!hash) return { ok: false, status: g.status, json: {} };
+  return auth("/verify", { method: "POST", body: { type: "magiclink", token_hash: hash }, anon: true });
+}
 const sessionOf = (t) => ({ access_token: t.access_token, refresh_token: t.refresh_token, expires_in: t.expires_in, token_type: t.token_type });
 
-module.exports = { syntheticEmail, tempPassword, createUser, getUser, updateUser, deleteUser, passwordGrant, sessionOf };
+module.exports = { syntheticEmail, tempPassword, createUser, getUser, updateUser, deleteUser, passwordGrant, magicSession, sessionOf };

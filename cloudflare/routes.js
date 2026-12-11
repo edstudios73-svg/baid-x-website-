@@ -15,6 +15,7 @@ const routes = [
   r("/api/wallet-withdraw", require("../api/wallet-withdraw.js")),
   r("/api/webhooks/zend", require("../api/webhooks/zend.js")),
   r("/api/auth/phone/[op]", require("../api/auth/phone/[op].js"), { pattern: /^\/api\/auth\/phone\/([^/]+)$/, params: ["op"] }),
+  r("/api/auth/email/[op]", require("../api/auth/email/[op].js"), { pattern: /^\/api\/auth\/email\/([^/]+)$/, params: ["op"] }),
 ];
 
 // Returns { route, query } for a path (a trailing slash is ignored), or null.
