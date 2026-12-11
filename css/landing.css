@@ -1,5 +1,4 @@
-/* BAID X landing page (signed-out visitors): the scroll film, the sentence, four drawn
-   feature panels, the visitor tools, three steps, the five account types, four questions. Black, white and glass, the colours of the logo. */
+/* BAID X landing page (signed-out visitors): the scroll film, then three steps, the five account types, four questions. Black, white and glass, the colours of the logo. */
 .lp { --accent: #ffffff; --line: rgba(255,255,255,.10); --card: #101010; --muted: #9a9a9a; position: relative; overflow-x: clip; }
 body.is-guest #nav, body.is-guest .g-art { display: none !important; }
 body.is-guest { padding-bottom: 0 !important; background-image: none; }
@@ -212,56 +211,6 @@ body.is-guest { padding-bottom: 0 !important; background-image: none; }
 @media (min-width: 901px) {
   .lp-film .cap { top: 0; bottom: 0; left: 20px; display: flex; flex-direction: column; justify-content: center; max-width: 540px; }
   .lp-film .stage::after { inset: 0 auto 0 0; width: 60%; height: auto; background: linear-gradient(to right, rgba(0,0,0,.62), rgba(0,0,0,0)); }
-}
-
-/* ---------- four features on the same black as the film, each with a glass product mock-up ---------- */
-.lp > section.lp-feats { padding: 24px 0 72px; background: #060606; }
-.lp-feats .feat { display: grid; grid-template-columns: 1fr 1.4fr; gap: 56px; align-items: center; padding: 48px 0; border-top: 1px solid rgba(255,255,255,.1); }
-.lp-feats .feat { margin: 0; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding-left: 0; padding-right: 0; }
-.lp-feats .feat:first-child { border-top: 0; }
-.lp-feats h3 { margin: 0 0 12px; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.06; letter-spacing: -.03em; font-weight: 800; text-wrap: wrap; }
-.lp-feats p { margin: 0; font-size: 16px; line-height: 1.6; color: #b0b0b0; max-width: 440px; }
-.lp-feats .panel { position: relative; max-width: 100%; border-radius: 22px; padding: 22px; border: 1px solid var(--gl-line); box-shadow: var(--gl-edge), 0 30px 60px -30px rgba(0,0,0,.8); background: var(--gl); backdrop-filter: var(--gl-blur); -webkit-backdrop-filter: var(--gl-blur); }
-.lp-feats .ex { position: absolute; top: 14px; right: 16px; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #6f6f6f; }
-/* product mock-ups, in the same glass as the app */
-.mk { display: grid; gap: 14px; font-size: 14px; }
-.mk b { font-weight: 700; } .mk small { color: #9a9a9a; font-size: 12.5px; }
-.mk .pill { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
-.mk .pill.on { background: #fff; color: #000; border-color: #fff; }
-.mk .pill.dim { color: #8a8a8a; }
-.mk-who { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
-.mk-who .av { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-style: normal; font-weight: 800; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
-.mk-who div { min-width: 0; display: grid; gap: 2px; } .mk-who .pill { margin-left: auto; }
-.mk-list, .mk-tasks, .mk-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.mk-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-.mk .ck { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
-.mk .ck svg { width: 12px; height: 12px; fill: none; stroke: #000; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; padding-right: 64px; }
-.mk-amt { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.mk-amt b { font-size: 38px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.mk-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.mk-steps span { display: grid; gap: 7px; font-size: 12px; color: #8a8a8a; }
-.mk-steps i { height: 4px; border-radius: 99px; background: rgba(255,255,255,.12); }
-.mk-steps .done { color: #fff; } .mk-steps .done i { background: #fff; }
-.mk-btn { height: 44px; border-radius: 99px; display: grid; place-items: center; background: #fff; color: #000; font-weight: 800; font-size: 14px; }
-.mk-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; } .mk-bar i { display: block; height: 100%; background: #fff; border-radius: 99px; }
-.mk-tasks li, .mk-items li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-.mk-tasks li span { flex: 1; font-weight: 600; }
-.mk-items { padding-top: 12px; }
-.mk-items .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
-.mk-items .ic svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
-.mk-items div { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.mk-items strong { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-/* a quick rise as each panel comes into view (js/film.js adds .in) */
-.lp-feats .feat .panel { opacity: 0; transform: translateY(16px) scale(.98); transition: opacity .25s ease-out, transform .25s cubic-bezier(.2,.8,.2,1); }
-.lp-feats .feat.in .panel { opacity: 1; transform: none; }
-.lp-feats .feat .mk li { opacity: 0; transform: translateY(6px); transition: opacity .2s ease-out, transform .2s ease-out; }
-.lp-feats .feat.in .mk li { opacity: 1; transform: none; }
-.lp-feats .feat.in .mk li:nth-child(2) { transition-delay: .04s; } .lp-feats .feat.in .mk li:nth-child(3) { transition-delay: .08s; } .lp-feats .feat.in .mk li:nth-child(4) { transition-delay: .12s; }
-@media (prefers-reduced-motion: reduce) { .lp-feats .feat .panel, .lp-feats .feat .mk li { opacity: 1; transform: none; transition: none; } }
-@media (max-width: 760px) {
-  .lp-feats .feat { grid-template-columns: 1fr; gap: 20px; padding: 32px 0; }
-  .lp > section.lp-feats { padding: 8px 0 48px; }
 }
 
 /* ---------- motion: the opening caption rises in fast on load; everything else follows the

@@ -129,10 +129,11 @@ test("members' console: no member numbers, five parts with a sliding highlight, 
   new Function(app);
 });
 
-test("visitor tools on the landing: check a badge and the price guide, from the public directory, no member counts", () => {
+test("visitor tools: the badge check and price guide code stays safe without its sections, which the owner took off the landing", () => {
   const html = read("index.html"), land = read("js/landing.js"), app = read("js/app.js");
-  for (const id of ["lp-check", "lpCheckQ", "lpCheckOut", "lp-rates", "lpRegions", "lpRates"]) assert.match(html, new RegExp(`id="${id}"`));
-  assert.match(html, /href="#lp-check" data-lp-jump/); assert.match(html, /href="#lp-rates" data-lp-jump/);
+  for (const id of ["lp-check", "lp-rates", "lpCheckOut", "lpRates"]) assert.doesNotMatch(html, new RegExp(`id="${id}"`));
+  assert.doesNotMatch(html, /href="#lp-check"|href="#lp-rates"/, "no menu links to removed sections");
+  assert.match(land, /if \(!checkOut\) return;/); assert.match(land, /if \(!ratesEl\) return;/);
   assert.match(app, /new CustomEvent\("baidx:directory"/); assert.match(app, /rate: Number\(r\.daily_rate_ghs\) \|\| null/);
   assert.match(land, /function tradeRates\(list, reg\)/); assert.match(land, /q\.length < 3/);
   assert.match(land, /m\.badge && String\(m\.name/, "the badge check lists verified members only");
@@ -153,13 +154,14 @@ test("website opens straight on the landing: no splash; the opening caption rise
   new Function(land); new Function(app);
 });
 
-test("landing film: scan, exploded glass floors and the plan, captions, glass feature cards, same timing as the app", () => {
+test("landing film: scan, exploded glass floors and the plan, captions, then How it works, same timing as the app", () => {
   const html = read("index.html"), film = read("js/film.js"), data = read("js/film-data.js"), css = read("css/landing.css");
   let dart = ""; try { dart = read("../baid-x-mobile-/lib/features/directory/presentation/landing_film.dart"); } catch { /* the app repo is not always next to this one */ }
   // markup: the film, four captions (the first is the opening screen with both buttons), the sentence, four panels
   assert.match(html, /<section class="lp-film" id="lpFilm"/); assert.equal((html.match(/data-cap[ >]/g) || []).length, 4);
   assert.match(html, /class="cap hero" data-cap>[\s\S]*?data-action="join"[\s\S]*?data-action="signin"/);
-  assert.doesNotMatch(html, /id="lpSay"/, "no white sentence section"); assert.equal((html.match(/data-feat="\d"/g) || []).length, 4);
+  assert.doesNotMatch(html, /id="lpSay"/, "no white sentence section"); assert.doesNotMatch(html, /data-feat=|class="lp-feats"|id="lp-check"|id="lp-rates"/, "the owner removed the cards, the badge check and the price guide");
+  assert.ok(html.indexOf('id="lpFilm"') < html.indexOf('id="lp-how"'), "How it works follows the film");
   assert.ok(html.indexOf('src="js/film-data.js"') < html.indexOf('src="js/film.js"') && html.indexOf('src="js/film.js"') < html.indexOf('src="js/landing.js"'));
   // generated data has the model and the plan
   const sandbox = { window: {} }; new Function("window", data)(sandbox.window);
@@ -172,8 +174,6 @@ test("landing film: scan, exploded glass floors and the plan, captions, glass fe
   assert.match(film, /shown \+= \(goal - shown\) \* 0\.3/);
   assert.doesNotMatch(film, /paper|#f4f4f2|strokeDashoffset|points|scatter/, "no white paper, no dots, no drawn-in panels");
   assert.match(film, /const LIFT = 2\.6;/); assert.match(film, /explode: smooth\(0\.38, 0\.54, t\)/); assert.match(film, /glass: smooth\(0\.36, 0\.48, t\)/);
-  assert.match(film, /new IntersectionObserver/, "feature cards rise in when they come into view");
-  for (let i = 0; i < 4; i++) assert.match(html, new RegExp(`data-feat="${i}"[\\s\\S]*?<div class="panel"><span class="ex">Example</span><div class="mk`));
   if (dart) {
     assert.match(dart, /\[0, 38, 10, 36, 5\.5, 7\.5\]/); assert.match(dart, /\[0\.5, -6, 22, 31, 7\.5, 6\]/); assert.match(dart, /const double _kLift = 2\.6;/); for (const c of ["-1, 0\\.1", "0\\.19, 0\\.42", "0\\.47, 0\\.7", "0\\.74, 0\\.88"]) assert.match(dart, new RegExp(`\\[${c}\\]`));
   }

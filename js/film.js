@@ -4,8 +4,7 @@
    A building site at dusk (solid, shaded). A line of light scans down it and leaves a
    white wireframe; the floors lift apart into an exploded view with glass panels, come
    back together, and the camera settles over the ground floor plan in glowing white
-   lines on black. Captions come in word by word over each part; the feature panels
-   after it rise in quickly as they come into view. The model comes from
+   lines on black. Captions come in word by word over each part. The model comes from
    js/film-data.js (scripts/build-film.py). Nothing moves on its own; reduced motion shows
    the opening frame and every caption. */
 (() => {
@@ -13,7 +12,6 @@
   if (!D || !film) return;
   const canvas = film.querySelector("canvas"), ctx = canvas.getContext("2d");
   const caps = [...film.querySelectorAll("[data-cap]")], hint = film.querySelector(".hint");
-  const feats = [...document.querySelectorAll("[data-feat]")];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -199,13 +197,6 @@
       c.style.opacity = calm ? 1 : (t < a ? 0 : out);
       c.style.visibility = !calm && (t < a - 0.01 || out <= 0) ? "hidden" : "";
     });
-  }
-
-  /* ---------- the feature panels: a quick rise as each comes into view ---------- */
-  if (calm || !("IntersectionObserver" in window)) feats.forEach((el) => el.classList.add("in"));
-  else {
-    const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { threshold: 0.2 });
-    feats.forEach((el) => io.observe(el));
   }
 
   /* ---------- scroll ---------- */
